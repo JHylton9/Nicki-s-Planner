@@ -1,8 +1,8 @@
 # Nicki's Planner
 
-A light planner for projects and everyday life. Tasks, projects, events and imported calendars sit in one place and link to each other. It is a React, TypeScript and Tailwind website that runs on Vercel, with Neon Postgres for storage.
+A light planner for projects and everyday life. Tasks, projects, events and imported calendars sit in one place and link to each other. It is a React, TypeScript and Tailwind website on Vercel, with Convex for accounts and storage.
 
-> **Status: v0.1.0, not yet deployed.** Everything below works on a local computer. Sign-in against the real Vercel service and a real Neon database have not been tried yet.
+> **Live at https://planner-nu-amber.vercel.app.** Anyone with the address can create an account. Each account has its own private planner.
 
 ## What it does
 
@@ -18,7 +18,19 @@ Some behaviour worth knowing:
 - **Start day and deadline are separate.** Moving when you plan to do something never moves its deadline.
 - **Tasks can wait for other tasks.** If a move causes a clash, the planner offers to move the later tasks too. It never moves them without asking.
 - **Imports never delete.** You see what is new, changed or missing before saving. Importing the same calendar again updates it without making copies.
-- **It works offline once it has been opened.** Edits are kept on the device and sent later. If two devices change the same item, you choose which version to keep.
+- **It works offline once it has been opened,** including after closing and reopening it. Edits are kept on the device and sent later. If two devices change the same item, you choose which version to keep.
+- **Changes appear on your other devices by themselves,** usually within a second or so.
+
+### Accounts
+
+- Choose a username and a password of at least 10 characters. No email is needed.
+- You get a **recovery code** when you sign up. It is the only way to reset a forgotten password yourself, so keep it somewhere private. It works once, then you get a new one.
+- The Account screen has sign out, change password, new recovery code and delete account.
+
+### On your phone
+
+- **iPhone:** in Safari, tap Share, then Add to Home Screen.
+- **Android:** open the browser's menu, then Add to Home screen or Install.
 
 ### Adding a task by typing
 
@@ -49,60 +61,39 @@ npm install
 npm run dev      # http://127.0.0.1:5173
 ```
 
-There is nothing to set up: local use has its own database in `.local-db/` and a sign-in that skips Vercel. It cannot reach the real data.
+There is nothing to set up. The first run downloads a local Convex server, which keeps its data in `.convex/` and cannot reach the real planner. Create any account you like there.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Check types and build to `dist/` |
-| `npm test` | Unit tests, including the server and database code |
-| `npm run test:e2e` | Browser tests against the built site (first time: `npx playwright install chromium`) |
-| `npm run db:migrate` | Show which database would be set up; add `-- --confirm-production` to do it |
+| `npm test` | Unit tests, including the server functions |
+| `npm run test:e2e` | Browser tests against the built site (first time: `npx playwright install chromium`). Stop `npm run dev` first |
 
-## Put it on Vercel
+## Hosting
 
-Do these once, in this order. You need the Vercel command line (`npm i -g vercel`).
+Every push to `main` on GitHub updates the live site. The Vercel build publishes the server functions to Convex, then the website.
 
-1. **Create the project.** Run `vercel link` in this folder, or import the GitHub repository in the Vercel dashboard. Note the site address, such as `https://your-planner.vercel.app`.
+To set up a new copy:
 
-2. **Add the database.** Run:
+1. Create a project in the [Convex dashboard](https://dashboard.convex.dev) and copy a production deploy key from its settings.
+2. Import the repository in Vercel. Add the key as `CONVEX_DEPLOY_KEY`, for **Production only**.
+3. In [vercel.json](vercel.json), change both `joyous-mule-986` addresses to your own Convex address. The browser blocks any other database.
+4. Deploy.
 
-   ```powershell
-   vercel integration add neon --environment production
-   ```
+### Looking after it
 
-   Choose a Neon region close to the people using it, then set the project's function region (Settings → Functions) to the same place. This matters most for speed. The step also sets `DATABASE_URL`.
-
-3. **Create the sign-in app.** In the Vercel dashboard, open your team's Settings → Apps → Create.
-   - Authorization callback URL: `https://<your site address>/api/auth/callback`
-   - Permissions: `openid`, `email` and `profile`
-   - Generate a client secret and keep the page open for the next step.
-
-4. **Add the settings** in Project → Settings → Environment Variables, for Production only:
-
-   | Setting | Value |
-   | --- | --- |
-   | `DATABASE_URL` | Already added by step 2 |
-   | `VERCEL_APP_CLIENT_ID` | From step 3 |
-   | `VERCEL_APP_CLIENT_SECRET` | From step 3 |
-   | `SESSION_SECRET` | At least 32 random characters. To make one: `node -e "console.log(crypto.randomBytes(32).toString('hex'))"` |
-   | `ALLOWED_EMAILS` | Who may sign in, separated by commas. Use the email on each person's Vercel account |
-
-5. **Create the tables.** This is safe to run again:
-
-   ```powershell
-   vercel env run -e production -- npm run db:migrate -- --confirm-production
-   ```
-
-   If Vercel will not share the database address with your computer, paste [db/schema.sql](db/schema.sql) into the Neon SQL editor and run it there.
-
-6. **Deploy** with `vercel --prod`, open the site and sign in.
-
-If the site says "Setup is not finished", it lists the settings that are missing. After changing a setting, deploy again.
+| To do this | Do this |
+| --- | --- |
+| Stop new accounts | In the Convex dashboard, add the environment variable `SIGNUPS` with the value `closed`. Existing people are not affected |
+| Help someone who lost their password and code | In the Convex dashboard, run `account:issueRecoveryCode` with `{"username": "their name"}`, and give them the code privately |
+| Back up everything | `npx convex export --prod --path backup.zip` |
+| Replace the deploy key | Make a new one in Convex, update it in Vercel, then delete the old one |
+| Undo a bad update | Fix it and push. Vercel can also switch the website back, but not the Convex functions |
 
 ## Limits
 
-- Everyone who signs in needs a Vercel account with a verified email.
 - Each person has a separate planner. There is no shared planner.
 - No live calendar sync and no reminders. Imports are by file.
-- Opening the site for the first time needs a connection, and so does reloading the page.
 - Changing a repeating event applies to one date or to all of them. There is no "this and later".
+- Each account can hold 50 MB, roughly 60,000 tasks. Convex's free plan holds 0.5 GB in total.
+- At most about 20 new accounts an hour, to stop misuse.

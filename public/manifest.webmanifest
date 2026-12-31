@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Nicki's Planner",
+  "short_name": "Planner",
+  "description": "A calm planner for projects and everyday life.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#dbd2c5",
+  "theme_color": "#dbd2c5",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Calendar", "url": "/calendar" },
+    { "name": "Inbox", "url": "/inbox" }
+  ]
+}

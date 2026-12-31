@@ -1,11 +1,9 @@
 import { checkChange, KINDS, SCHEMA_VERSION, type Change, type Items } from '../model/types.ts';
+import { same } from '../util/same.ts';
 
 const APP = 'nickis-planner';
 
 export const writeBackup = (items: Items, now: number) => JSON.stringify({ app: APP, schema: SCHEMA_VERSION, savedAt: new Date(now).toISOString(), items }, null, 1);
-
-const sortKeys = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
-const same = (a: unknown, b: unknown) => JSON.stringify(a, sortKeys) === JSON.stringify(b, sortKeys);
 
 /** What restoring a backup would add or change. It never deletes. */
 export function planRestore(text: string, current: Items): { changes: Change[]; added: number; changed: number; rejected: number } {

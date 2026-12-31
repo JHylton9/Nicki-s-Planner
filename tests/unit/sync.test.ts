@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { applyLocal, applyPull, applyPushResults, emptySync, inverse, nextBatch } from '../../src/core/sync/sync.ts';
+import { adoptEdits, applyLocal, applyPull, applyPushResults, emptySync, inverse, nextBatch } from '../../src/core/sync/sync.ts';
 import { del, put } from '../../src/core/model/types.ts';
 import { task } from './builders.ts';
 
@@ -56,4 +56,21 @@ test('the inverse of a set of changes puts things back', () => {
   const change = [t('B'), t('new', 't2')];
   const undone = applyLocal(applyLocal(s, change), inverse(s, change));
   expect(undone.items).toEqual(s.items);
+});
+test('our own saved edits are not fetched back, but anything saved in between still is', () => {
+  const s = applyLocal(applyPull(emptySync(), { rev: 4, rows: [] }), [t('A'), t('B', 't2')]);
+  const saved = (...revs: number[]) => applyPushResults(s, nextBatch(s), revs.map((rev, i) => ({ kind: 'task' as const, id: `t${i + 1}`, ok: true as const, rev }))).rev;
+  expect(saved(5, 6)).toBe(6);
+  expect(saved(6, 7)).toBe(4);
+  expect(saved(5, 7)).toBe(5);
+});
+test('edits kept from a closed tab show again and are sent on the revision they were made on', () => {
+  const saved = applyPull(emptySync(), { rev: 5, rows: [{ ...t('A'), rev: 5 }] });
+  const mine = applyLocal(saved, [t('B', 't2')]);
+  const closed = applyLocal(applyLocal(saved, [t('C')]), [t('D')]);
+  const s = adoptEdits(mine, Object.values(closed.pending));
+  expect(s.items.task.t1.title).toBe('D');
+  expect(s.items.task.t2.title).toBe('B');
+  expect(nextBatch(s)).toMatchObject([{ id: 't2', base: 0 }, { id: 't1', base: 5, data: { title: 'D' } }]);
+  expect(new Set(nextBatch(s).map((p) => p.seq)).size).toBe(2);
 });

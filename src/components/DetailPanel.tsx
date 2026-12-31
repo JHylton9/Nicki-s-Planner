@@ -68,7 +68,7 @@ function Linked({ icon, title, hint, onOpen, onRemove, removeLabel }: { icon: Re
       {icon}
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 truncate py-1.5 text-left font-medium hover:underline">{title}</button>
       {hint && <span className="text-sm text-muted">{hint}</span>}
-      {onRemove && <IconButton label={removeLabel ?? 'Remove link'} className="size-9!" onClick={onRemove}><X /></IconButton>}
+      {onRemove && <IconButton label={removeLabel ?? 'Remove link'} className="size-9! pointer-coarse:size-11!" onClick={onRemove}><X /></IconButton>}
     </li>
   );
 }

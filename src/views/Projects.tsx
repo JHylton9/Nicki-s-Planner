@@ -98,7 +98,7 @@ function Tree({ activeId, onOpen, wide }: { activeId?: string; onOpen: (to: Reco
             {inside.map((p) => {
               const n = progress.get(p.id);
               return (
-                <button key={p.id} type="button" onClick={() => onOpen({ project: p.id })} aria-current={activeId === p.id || undefined} className={cx('flex h-10 items-center gap-2 rounded-md pr-3 pl-9 text-left transition-colors', activeId === p.id ? 'bg-accent text-accent-foreground' : cx('hover:bg-tint', p.status !== 'active' && 'text-muted'))}>
+                <button key={p.id} type="button" onClick={() => onOpen({ project: p.id })} aria-current={activeId === p.id || undefined} className={cx('flex h-10 items-center gap-2 rounded-md pr-3 pl-9 pointer-coarse:h-11 text-left transition-colors', activeId === p.id ? 'bg-accent text-accent-foreground' : cx('hover:bg-tint', p.status !== 'active' && 'text-muted'))}>
                   <span className={cx('min-w-0 flex-1 truncate', p.status === 'done' && 'line-through')}>{p.name}</span>
                   {p.status === 'someday' && <span className="text-sm">Someday</span>}
                   {n && <span className="text-sm opacity-70">{n.done}/{n.all}</span>}

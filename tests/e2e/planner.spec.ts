@@ -4,14 +4,31 @@ const test = base.extend<{ who: string }>({
   who: async ({}, use, info) => use(`${info.testId}-${info.retry}`),
   page: async ({ page, who }, use) => {
     const problems: string[] = [];
-    page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && !m.text().includes('401') && problems.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|WebSocket/.test(m.text()) && problems.push(m.text()));
     page.on('pageerror', (e) => problems.push(e.message));
-    await page.goto(`/api/auth/login?as=${who}`);
+    await signUp(page, who);
+    await page.getByRole('button', { name: 'I have saved it' }).click();
+    await expect(page.getByRole('navigation').first()).toBeVisible();
     await use(page);
     expect(problems).toEqual([]);
   },
 });
 
+const PASSWORD = 'correct horse battery';
+const signUp = async (page: Page, who: string, password = PASSWORD) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Username').fill(who);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Keep this recovery code' })).toBeVisible();
+  return (await page.getByLabel('Recovery code').textContent())!;
+};
+const signIn = async (page: Page, who: string, password = PASSWORD) => {
+  await page.getByLabel('Username').fill(who);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+};
 const day = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
@@ -30,7 +47,9 @@ const row = (page: Page, title: string) => page.getByRole('listitem').filter({ h
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Task' });
 const secondDevice = async (browser: Browser, who: string) => {
   const page = await (await browser.newContext()).newPage();
-  await page.goto(`/api/auth/login?as=${who}`);
+  await page.goto('/');
+  await signIn(page, who);
+  await expect(page.getByRole('navigation').first()).toBeVisible();
   return page;
 };
 const ics = (...events: Array<{ uid: string; title: string; start: string; more?: string }>) => ({
@@ -38,12 +57,87 @@ const ics = (...events: Array<{ uid: string; title: string; start: string; more?
   buffer: Buffer.from(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//T//EN', 'X-WR-CALNAME:Family', ...events.flatMap((e) => ['BEGIN:VEVENT', `UID:${e.uid}`, `DTSTART;VALUE=DATE:${e.start.replaceAll('-', '')}`, `SUMMARY:${e.title}`, ...(e.more ? [e.more] : []), 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n')),
 });
 
-test('a signed-out visitor sees only the sign-in screen', async ({ browser }) => {
+test('a new account gets a recovery code, which brings it back when the password is forgotten', async ({ browser, who }) => {
   const page = await (await browser.newContext()).newPage();
-  await page.goto('/?signin=denied');
-  await expect(page.getByRole('link', { name: 'Sign in with Vercel' })).toHaveAttribute('href', '/api/auth/login');
-  await expect(page.getByText('This account is not on the list')).toBeVisible();
+  await page.goto('/');
   await expect(page.getByRole('navigation')).toHaveCount(0);
+  await signIn(page, who);
+  await expect(page.getByRole('alert')).toHaveText('That username and password do not match.');
+  const code = await signUp(page, who);
+  await page.getByRole('button', { name: 'I have saved it' }).click();
+  await add(page, 'Keep me today');
+  await saved(page);
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/');
+  await other.getByRole('button', { name: 'Forgot your password?' }).click();
+  await other.getByLabel('Username').fill(who);
+  await other.getByLabel('Recovery code').fill(code.toLowerCase());
+  await other.getByLabel('New password', { exact: true }).fill('a different long one');
+  await other.getByRole('button', { name: 'Change password' }).click();
+  await expect(other.getByLabel('Recovery code')).not.toHaveText(code);
+  await other.getByRole('button', { name: 'I have saved it' }).click();
+  await expect(row(other, 'Keep me')).toBeVisible();
+  // The device that was already signed in is signed out at once.
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
+test('a weak password or a taken name is explained and no account is made', async ({ page, browser, who }) => {
+  await expect(page.getByRole('navigation').first()).toBeVisible();
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/');
+  await other.getByRole('button', { name: 'Create an account' }).click();
+  await other.getByLabel('Username').fill(who.toUpperCase());
+  await other.getByLabel('Password', { exact: true }).fill('password1234');
+  await other.getByRole('button', { name: 'Create account' }).click();
+  await expect(other.getByRole('alert')).toContainText('Choose another');
+  await other.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await other.getByRole('button', { name: 'Create account' }).click();
+  await expect(other.getByRole('alert')).toContainText('taken');
+});
+
+test('the password can be changed and the account deleted', async ({ page, browser, who }) => {
+  await add(page, 'Mine today');
+  await saved(page);
+  await nav(page, 'Account');
+  await page.getByLabel('Current password', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('New password', { exact: true }).fill('a different long one');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Password changed')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, who, 'a different long one');
+  await expect(row(page, 'Mine')).toBeVisible();
+  await nav(page, 'Account');
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await page.getByLabel('Your password', { exact: true }).last().fill('not my password');
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByRole('alert')).toContainText('not your current password');
+  await page.getByLabel('Your password', { exact: true }).last().fill('a different long one');
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /planner.user|JWT|Refresh/.test(k)))).toEqual([]);
+  const again = await (await browser.newContext()).newPage();
+  await again.goto('/');
+  await signIn(again, who, 'a different long one');
+  await expect(again.getByRole('alert')).toBeVisible();
+});
+
+test('the planner opens and works with no connection at all', async ({ page, context, browser, who }) => {
+  await add(page, 'Saved earlier today');
+  await saved(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active));
+  await page.reload();
+  await expect(row(page, 'Saved earlier')).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(row(page, 'Saved earlier')).toBeVisible();
+  await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+  await add(page, 'Written underground today');
+  await page.reload();
+  await expect(row(page, 'Written underground')).toBeVisible();
+  await context.setOffline(false);
+  await saved(page);
+  await expect(row(await secondDevice(browser, who), 'Written underground')).toBeVisible();
 });
 
 test('a first task typed in plain words is saved and appears on another device', async ({ page, browser, who }) => {
@@ -54,6 +148,9 @@ test('a first task typed in plain words is saved and appears on another device',
   await saved(page);
   const phone = await secondDevice(browser, who);
   await expect(row(phone, 'Call movers')).toBeVisible();
+  // Changes show on the other device by themselves.
+  await add(phone, 'Added on the phone today');
+  await expect(row(page, 'Added on the phone')).toBeVisible();
   await page.reload();
   await expect(row(page, 'Call movers')).toBeVisible();
 });
@@ -121,11 +218,15 @@ test('edits on two devices at once are never silently lost', async ({ page, brow
   const other = await secondDevice(browser, who);
   await row(other, 'Shared task').getByRole('button').click();
   await row(page, 'Shared task').getByRole('button').click();
+  // Cut off, so this device cannot hear about the other's change before making its own.
+  await page.context().setOffline(true);
   await other.getByLabel('Title').fill('From the phone');
   await other.keyboard.press('Enter');
   await saved(other);
   await page.getByLabel('Title').fill('From the laptop');
   await page.keyboard.press('Enter');
+  await expect(page.getByText('Offline, 1 change to save')).toBeVisible();
+  await page.context().setOffline(false);
   await expect(page.getByText('“From the phone” was also changed on another device')).toBeVisible();
   await page.getByRole('button', { name: 'Use mine instead' }).click();
   await expect(page.getByLabel('Title')).toHaveValue('From the laptop');
@@ -224,7 +325,7 @@ for (const size of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'phon
     await page.setViewportSize(size);
     await page.screenshot({ path: `test-results/shots/${size.name}-detail.png` });
     await page.getByRole('button', { name: 'Close details' }).click();
-    for (const [name, path] of [['today', '/'], ['calendar', '/calendar'], ['week', '/calendar?show=week'], ['timeline', '/timeline'], ['inbox', '/inbox'], ['data', '/data'], ['projects', projectUrl]]) {
+    for (const [name, path] of [['today', '/'], ['calendar', '/calendar'], ['week', '/calendar?show=week'], ['timeline', '/timeline'], ['inbox', '/inbox'], ['data', '/data'], ['account', '/account'], ['projects', projectUrl]]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await expect(page.getByText(/Loading/)).toHaveCount(0);

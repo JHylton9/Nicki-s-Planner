@@ -70,7 +70,7 @@ export function TaskCheck({ task }: { task: Task }) {
         e.stopPropagation();
         toggleTask(task);
       }}
-      className={cx('group/check -m-2 grid size-10 shrink-0 place-items-center rounded-full text-foreground')}
+      className={cx('group/check -m-2 grid size-10 shrink-0 pointer-coarse:-m-2.5 pointer-coarse:size-11 place-items-center rounded-full text-foreground')}
     >
       <span className={cx('grid size-[22px] place-items-center rounded-full border-[1.5px] border-current transition-colors', done ? 'bg-accent text-accent-foreground' : 'group-hover/check:bg-tint-strong')}>{done && <Check className="size-3.5 stroke-3!" aria-hidden />}</span>
     </button>
@@ -93,7 +93,7 @@ export function TaskRow({ task, today, showPlace = true, indent = 0, after }: { 
       style={indent ? { marginLeft: indent * 34 } : undefined}
     >
       <TaskCheck task={task} />
-      <button type="button" onClick={() => select({ kind: 'task', id: task.id })} className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1.5 py-1 text-left @lg:flex-row @lg:items-center @lg:justify-between">
+      <button type="button" onClick={() => select({ kind: 'task', id: task.id })} className="flex min-w-0 flex-1 flex-col justify-center gap-x-6 gap-y-1.5 py-1 text-left pointer-coarse:min-h-11 @lg:flex-row @lg:items-center @lg:justify-between">
         <span className={cx('min-w-0 font-medium break-words', done && 'text-muted line-through')}>{task.title}</span>
         <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-muted empty:hidden @lg:shrink-0 @lg:justify-end">
           {blocked && <Badge tone="warning"><Ban className="size-3" aria-hidden />Blocked</Badge>}

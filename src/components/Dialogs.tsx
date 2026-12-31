@@ -81,8 +81,8 @@ export function Toasts() {
       {toasts.map((t) => (
         <div key={t.id} role={t.tone === 'danger' ? 'alert' : undefined} className="glass-smoke on-art pointer-events-auto flex max-w-lg items-center gap-2 rounded-lg p-1.5 pl-5 text-sm">
           <span className="min-w-0">{t.text}</span>
-          {t.action && <button type="button" className="h-9 rounded-md bg-tint px-3.5 font-medium transition-colors hover:bg-tint-strong" onClick={() => { dismiss(t.id); t.action!.run(); }}>{t.action.label}</button>}
-          <button type="button" aria-label="Dismiss" className="grid size-9 shrink-0 place-items-center rounded-md hover:bg-tint" onClick={() => dismiss(t.id)}><X className="size-4" /></button>
+          {t.action && <button type="button" className="h-9 rounded-md bg-tint px-3.5 pointer-coarse:h-11 font-medium transition-colors hover:bg-tint-strong" onClick={() => { dismiss(t.id); t.action!.run(); }}>{t.action.label}</button>}
+          <button type="button" aria-label="Dismiss" className="grid size-9 shrink-0 place-items-center rounded-md hover:bg-tint pointer-coarse:size-11" onClick={() => dismiss(t.id)}><X className="size-4" /></button>
         </div>
       ))}
     </div>

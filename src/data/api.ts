@@ -1,34 +1,34 @@
-import type { Pending, PushResult, Row } from '../core/sync/sync.ts';
+import { ConvexReactClient } from 'convex/react';
+import type { FunctionReturnType } from 'convex/server';
+import { ConvexError } from 'convex/values';
+import { api } from '../../convex/_generated/api.js';
+import type { Pending } from '../core/sync/sync.ts';
 
-export interface User {
-  id: string;
-  email: string;
-  name: string;
+export { api };
+export type Head = NonNullable<FunctionReturnType<typeof api.sync.head>>;
+export type User = Head['user'];
+
+/** Null when the site was built without a database address, as test copies on Vercel are. */
+const url = import.meta.env.VITE_CONVEX_URL as string | undefined;
+export const convex = url ? new ConvexReactClient(url) : null;
+
+export const pull = (since: number) => convex!.query(api.sync.pull, { since });
+export const push = (batch: Pending[]) => convex!.mutation(api.sync.push, { changes: batch.map(({ kind, id, data, base }) => ({ kind, id, data, base })) });
+
+/** Calls back at once and then whenever anything is saved from any device. */
+export function watchHead(onHead: (head: Head) => void): () => void {
+  const watch = convex!.watchQuery(api.sync.head, {});
+  const read = () => {
+    const head = watch.localQueryResult();
+    if (head) onHead(head);
+  };
+  const stop = watch.onUpdate(read);
+  read();
+  return stop;
 }
-export interface Page {
-  user: User;
-  rev: number;
-  more: boolean;
-  rows: Row[];
+export function watchConnection(onChange: (connected: boolean) => void): () => void {
+  return convex!.subscribeToConnectionState((s) => onChange(s.isWebSocketConnected));
 }
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly missing: string[];
-  constructor(status: number, missing: string[] = []) {
-    super(`The server answered ${status}`);
-    this.status = status;
-    this.missing = missing;
-  }
-}
-
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(path, { ...init, headers: { 'x-requested-with': 'nickis-planner', ...(init?.body ? { 'content-type': 'application/json' } : {}) } });
-  if (!r.ok) throw new ApiError(r.status, ((await r.json().catch(() => ({}))) as { missing?: string[] }).missing);
-  return r.json() as Promise<T>;
-}
-
-export const pull = (since: number) => call<Page>(`/api/sync?since=${since}`);
-export const push = (batch: Pending[]) =>
-  call<{ results: PushResult[] }>('/api/sync', { method: 'POST', body: JSON.stringify({ changes: batch.map(({ kind, id, data, base }) => ({ kind, id, data, base })) }) });
-export const logout = () => call('/api/auth/logout', { method: 'POST' });
+/** The reason our own server code gave for refusing, if that is what this is. */
+export const errorCode = (e: unknown): string | null => (e instanceof ConvexError ? ((e.data as { code?: string }).code ?? null) : null);

@@ -68,7 +68,7 @@ export default function Timeline() {
   }, [rows, today, zoom]);
 
   const x = (day: string) => Math.max(0, Math.min(count, diffDays(start, day))) * px;
-  const toToday = () => scroller.current?.scrollTo({ left: x(today) - 5 * 32 });
+  const toToday = () => scroller.current?.scrollTo({ left: x(today) - (narrow ? 32 : 160) });
   useEffect(toToday, [zoom, start]);
 
   const months = useMemo(() => {

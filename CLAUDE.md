@@ -9,7 +9,7 @@ Built with the `gis-enterprise` skill at **Level 2** (team tool). Use `/gis-ente
 ## Commands
 
 ```powershell
-npm run dev        # local database, no accounts needed
+npm run dev        # local Convex server and site, no accounts needed
 npm test           # unit, server and schema tests
 npm run test:e2e   # builds, then runs the browser journeys
 npm run build      # types, then bundle
@@ -18,8 +18,8 @@ npm run build      # types, then bundle
 ## Layout
 
 - `src/config` → `src/core` (pure: no React, DOM, clock or network) → `src/data` (network and device storage) → `src/state` → `src/components` → `src/views` (listed in `src/app/views.tsx`).
-- `server/app.ts` is the whole API. Files in `api/` only re-export `server/main.ts`. `server/local.ts` is for this computer and must never be imported by them.
-- `db/schema.sql` holds the tables and the two functions that read and write them.
+- `convex/` is the server: `schema.ts`, `sync.ts` (head, pull, push), `account.ts` (recovery codes, deletion), `auth.ts`, `lib/core.ts` (who is signed in, limits). It may import `src/core` only. `convex/_generated` is committed.
+- `src/sw.js` keeps the site's files for offline use. `vite.config.ts` fills it in. `src/data/cache.ts` keeps the plans.
 - `tests/unit/boundaries.test.ts` enforces these boundaries.
 
 ## Look
@@ -35,6 +35,8 @@ npm run build      # types, then bundle
 - `when` is the start day and `due` is the deadline. Nothing moves `due` automatically.
 - Event times are wall time plus a zone. Never store them as instants.
 - Every record goes through `checkChange` on the server. A new field needs its shape in `src/core/model/types.ts` and a test.
-- Every query is limited to the signed-in owner's id, taken from the session and never from the request.
+- Every query is limited to the signed-in owner's id, from `requireUser` and never from the arguments.
+- An edit must be safe on the device the moment it is made (`noteEdits`). Nothing may depend on a save finishing later.
+- Touch screens get controls at least 44 px high (`pointer-coarse:`) and 16 px text in fields.
 - No secrets in `VITE_*` or the repository. Local work cannot reach the real database.
-- Creating databases, choosing regions, running the migration and deploying are the owner's decisions.
+- Deploying, and changing anything in the production Vercel or Convex project, are the owner's decisions. A push to `main` deploys both.

@@ -21,6 +21,8 @@ export interface Confirm {
   run: () => void;
 }
 interface UiStore {
+  /** Keeps the welcome screen up while a new account is made, then until its recovery code has been seen. */
+  welcome: 'busy' | { code: string } | null;
   theme: 'dark' | 'light';
   areaId: string | null;
   projectId: string | null;
@@ -35,7 +37,7 @@ interface UiStore {
 
 export const useUi = create<UiStore>(() => ({
   theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-  areaId: null, projectId: null, selection: null, toasts: [], confirm: null, shift: null, palette: false, adding: null,
+  welcome: null, areaId: null, projectId: null, selection: null, toasts: [], confirm: null, shift: null, palette: false, adding: null,
 }));
 const { setState: set, getState: get } = useUi;
 

@@ -60,7 +60,7 @@ export default function Calendar() {
         <h1 className="headline">{fmtLongMonth(shown)} <span className="text-muted">{shown.slice(0, 4)}</span></h1>
         <div className="flex flex-wrap items-center gap-2">
           <Segmented size="sm" label="Show" value={mode} onChange={(m) => go(day, m)} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }]} />
-          <Button onClick={() => go(today)}>Today</Button>
+          <Button className="max-sm:px-3.5" onClick={() => go(today)}>Today</Button>
           <IconButton className="size-11 bg-tint" label={mode === 'month' ? 'Previous month' : 'Previous week'} onClick={() => move(-1)}><ChevronLeft /></IconButton>
           <IconButton className="size-11 bg-tint" label={mode === 'month' ? 'Next month' : 'Next week'} onClick={() => move(1)}><ChevronRight /></IconButton>
         </div>
@@ -147,7 +147,7 @@ function Agenda({ d, today, items }: { d: Day; today: string; items: Items }) {
       {d.tasks.map((t) => (
         <div key={t.id} className="flex min-h-14 items-center gap-3.5 rounded-lg bg-surface px-4 py-2">
           <TaskCheck task={t} />
-          <button type="button" onClick={() => openTask(t)} className={cx('min-w-0 flex-1 py-1 text-left font-medium break-words', t.status === 'done' && 'text-muted line-through')}>{t.title}</button>
+          <button type="button" onClick={() => openTask(t)} className={cx('min-w-0 flex-1 py-1 text-left font-medium break-words pointer-coarse:min-h-11', t.status === 'done' && 'text-muted line-through')}>{t.title}</button>
           {t.at && <span className="text-sm text-muted">{fmtTime(t.at)}</span>}
         </div>
       ))}

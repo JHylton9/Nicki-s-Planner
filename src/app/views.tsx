@@ -1,4 +1,4 @@
-import { CalendarDays, FolderKanban, GanttChart, Inbox, Settings2, Sun, type LucideIcon } from 'lucide-react';
+import { CalendarDays, FolderKanban, GanttChart, Inbox, Settings2, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 interface ViewDefinition {
@@ -18,4 +18,5 @@ export const VIEWS: ViewDefinition[] = [
   { id: 'timeline', path: '/timeline', label: 'Timeline', icon: GanttChart, group: 'plan', component: lazy(() => import('../views/Timeline.tsx')) },
   { id: 'inbox', path: '/inbox', label: 'Inbox', icon: Inbox, group: 'plan', component: lazy(() => import('../views/Inbox.tsx')) },
   { id: 'data', path: '/data', label: 'Calendars and data', icon: Settings2, group: 'manage', component: lazy(() => import('../views/Data.tsx')) },
+  { id: 'account', path: '/account', label: 'Account', icon: UserRound, group: 'manage', component: lazy(() => import('../views/Account.tsx')) },
 ];

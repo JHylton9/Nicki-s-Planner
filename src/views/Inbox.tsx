@@ -41,7 +41,7 @@ export default function Inbox() {
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Button size="sm" onClick={() => editTask(t.id, { when: today }, 'Planned for today')}>Today</Button>
                     <Button size="sm" onClick={() => editTask(t.id, { when: tomorrow() }, 'Planned for tomorrow')}>Tomorrow</Button>
-                    <Select aria-label={`File ${t.title}`} className="h-9! w-28 text-sm font-medium" value="" onChange={(e) => editTask(t.id, e.target.value === 's' ? { someday: true } : e.target.value.startsWith('p:') ? { projectId: e.target.value.slice(2) } : { areaId: e.target.value.slice(2) }, 'Filed')}>
+                    <Select aria-label={`File ${t.title}`} className="h-9! w-28 text-sm font-medium pointer-coarse:h-11! pointer-coarse:w-32 pointer-coarse:text-base" value="" onChange={(e) => editTask(t.id, e.target.value === 's' ? { someday: true } : e.target.value.startsWith('p:') ? { projectId: e.target.value.slice(2) } : { areaId: e.target.value.slice(2) }, 'Filed')}>
                       <option value="" disabled>File in…</option>
                       <optgroup label="Projects">{sorted(project).filter((p) => p.status !== 'done').map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}</option>)}</optgroup>
                       <optgroup label="Areas">{sorted(area).map((a) => <option key={a.id} value={`a:${a.id}`}>{a.name}</option>)}</optgroup>

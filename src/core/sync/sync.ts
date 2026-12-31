@@ -27,7 +27,7 @@ export const MAX_BATCH_CHARS = 900_000;
 
 export const emptySync = (): SyncState => ({ items: emptyItems(), rev: 0, revs: {}, pending: {}, conflicts: [], seq: 0 });
 
-const keyOf = (c: { kind: Kind; id: string }) => `${c.kind}/${c.id}`;
+export const keyOf = (c: { kind: Kind; id: string }) => `${c.kind}/${c.id}`;
 
 function write(items: Items, changes: Array<{ kind: Kind; id: string; data: Entity | null }>): Items {
   const next = { ...items } as Record<Kind, Record<string, Entity>>;
@@ -51,6 +51,15 @@ export function applyLocal(s: SyncState, changes: Change[]): SyncState {
     pending[key] = { ...c, base: pending[key]?.base ?? s.revs[key] ?? 0, seq: ++seq };
   }
   return { ...s, items: write(s.items, changes), pending, seq };
+}
+
+/** Puts edits that were kept separately back on top, still on the revision they were made on. */
+export function adoptEdits(s: SyncState, edits: Pending[]): SyncState {
+  if (!edits.length) return s;
+  const pending = { ...s.pending };
+  let seq = s.seq;
+  for (const e of edits) pending[keyOf(e)] = { ...e, seq: ++seq };
+  return { ...s, items: write(s.items, edits), pending, seq };
 }
 
 /** The changes that would put back what `changes` is about to replace. */
@@ -96,7 +105,10 @@ export function applyPushResults(s: SyncState, sent: Pending[], results: PushRes
       theirs.push({ kind: r.kind, id: r.id, data: r.data });
     }
   }
-  return { ...s, pending, revs, conflicts, items: theirs.length ? write(s.items, theirs) : s.items };
+  // Revisions that follow straight on from the last one seen are our own, so they need not be fetched back.
+  let rev = s.rev;
+  for (const r of results.map((x) => x.rev).sort((a, b) => a - b)) if (r === rev + 1) rev = r;
+  return { ...s, rev, pending, revs, conflicts, items: theirs.length ? write(s.items, theirs) : s.items };
 }
 
 export const countItems = (items: Items) => KINDS.reduce((n, k) => n + Object.keys(items[k]).length, 0);

@@ -1,46 +1,90 @@
 import { create } from 'zustand';
 import { checkChange, type Change } from '../core/model/types.ts';
-import { applyLocal, applyPull, applyPushResults, emptySync, inverse, nextBatch, type SyncState } from '../core/sync/sync.ts';
-import { ApiError, logout, pull, push, type User } from '../data/api.ts';
-import { clearCache, loadCache, saveCache } from '../data/cache.ts';
+import { applyLocal, applyPull, applyPushResults, emptySync, inverse, keyOf, nextBatch, type SyncState } from '../core/sync/sync.ts';
+import { errorCode, pull, push, watchConnection, watchHead, type Head, type User } from '../data/api.ts';
+import { clearCache, loadCache, noteEdits, saveCache } from '../data/cache.ts';
 import { toast } from './ui.ts';
 
-type Status = 'loading' | 'ready' | 'signedOut' | 'unconfigured' | 'unreachable';
 interface PlannerStore {
-  status: Status;
-  /** Server settings that still need values. */
-  missing: string[];
+  status: 'loading' | 'ready' | 'signedOut' | 'unreachable';
   user: User | null;
+  /** False until a recovery code has been made. */
+  recovery: boolean;
   sync: SyncState;
-  link: 'ok' | 'offline' | 'refused';
+  online: boolean;
+  /** Why the last save was turned down, if it was. */
+  refused: 'full' | 'refused' | null;
 }
 
-export const usePlanner = create<PlannerStore>(() => ({ status: 'loading', missing: [], user: null, sync: emptySync(), link: 'ok' }));
+export const usePlanner = create<PlannerStore>(() => ({ status: 'loading', user: null, recovery: true, sync: emptySync(), online: true, refused: null }));
 const { getState: get, setState: set } = usePlanner;
 
 export const useItems = () => usePlanner((s) => s.sync.items);
 export const items = () => get().sync.items;
 
 const USER_KEY = 'planner.user';
-const POLL_MS = 60_000;
 const SAVE_DELAY_MS = 400;
+/** A shorter gap is not worth alarming anyone about. */
+const OFFLINE_AFTER_MS = 2000;
+const UNREACHABLE_AFTER_MS = 12_000;
 
-/** Shows this device's copy straight away, then catches up with the server. */
+/** Shows this device's copy straight away, before anything is heard from the server. */
 export async function boot() {
   const known = localStorage.getItem(USER_KEY);
   if (known) {
     const user = JSON.parse(known) as User;
     const cached = await loadCache(user.id).catch(() => null);
-    if (cached) {
-      set({ user, sync: cached, status: 'ready' });
-      void saveCache(user.id, cached, true);
-    }
+    if (cached && get().status === 'loading' && !get().user) set({ user, sync: cached, status: 'ready' });
   }
-  await refresh();
-  setInterval(() => document.visibilityState === 'visible' && void refresh(), POLL_MS);
-  document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? void refresh() : void persist()));
-  window.addEventListener('online', () => void refresh());
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void persist());
 }
+
+export function watchNetwork(): () => void {
+  let connected = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const settle = () => {
+    clearTimeout(timer);
+    if (connected && navigator.onLine) {
+      if (!get().online) set({ online: true });
+      void refresh();
+    } else if (!navigator.onLine) set({ online: false });
+    else timer = setTimeout(() => set({ online: false }), OFFLINE_AFTER_MS);
+  };
+  const stop = watchConnection((now) => {
+    if (now === connected) return;
+    connected = now;
+    settle();
+  });
+  window.addEventListener('online', settle);
+  window.addEventListener('offline', settle);
+  settle();
+  const giveUp = setTimeout(() => get().status === 'loading' && set({ status: 'unreachable' }), UNREACHABLE_AFTER_MS);
+  return () => {
+    stop();
+    clearTimeout(timer);
+    clearTimeout(giveUp);
+    window.removeEventListener('online', settle);
+    window.removeEventListener('offline', settle);
+  };
+}
+
+/** The newest state the server has announced. Nothing is sent or fetched before the first one. */
+let head: Head | null = null;
+
+/** Follows the server for as long as someone is signed in. */
+export function startSync(): () => void {
+  if (get().status !== 'ready') set({ status: 'loading' });
+  const stop = watchHead((h) => {
+    head = h;
+    void refresh();
+  });
+  return () => {
+    stop();
+    head = null;
+  };
+}
+/** The session is over. This device's copy stays, so unsent edits survive until the same person returns. */
+export const sessionEnded = () => set({ status: 'signedOut' });
 
 let running: Promise<void> | null = null;
 let again = false;
@@ -64,38 +108,44 @@ export function refresh(): Promise<void> {
 }
 
 async function exchange() {
-  // Edits belong to the person who made them, so confirm who is signed in before sending any.
-  if (get().user) await sendEdits();
-  for (let more = true; more; ) {
+  if (!head || !navigator.onLine) return;
+  const { user } = head;
+  // Edits belong to the person who made them, so load the right person's copy before sending any.
+  if (user.id !== get().user?.id) {
+    const cached = await loadCache(user.id).catch(() => null);
+    if (!head) return;
+    set({ status: 'loading', user, sync: cached ?? emptySync() });
+  }
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  set({ user, recovery: head.recovery });
+  await sendEdits();
+  for (let more = true; more && head && head.rev > get().sync.rev; ) {
     const page = await pull(get().sync.rev);
-    if (page.user.id !== get().user?.id) {
-      const hadUser = !!get().user;
-      const cached = await loadCache(page.user.id).catch(() => null);
-      set({ user: page.user, sync: cached ?? emptySync() });
-      localStorage.setItem(USER_KEY, JSON.stringify(page.user));
-      if (hadUser || cached) continue;
-    }
+    if (page.userId !== get().user?.id) return;
     more = page.more;
     set((s) => ({ sync: applyPull(s.sync, page) }));
   }
-  set({ status: 'ready', link: 'ok' });
+  set({ status: 'ready', refused: null });
   await persist();
+  // Anything edited while the pages were arriving.
   await sendEdits();
 }
 
 async function sendEdits() {
+  const owner = get().user?.id;
   for (let batch = nextBatch(get().sync); batch.length; batch = nextBatch(get().sync)) {
-    const { results } = await push(batch);
-    set((s) => ({ sync: applyPushResults(s.sync, batch, results), link: 'ok' }));
+    const results = await push(batch);
+    if (get().user?.id !== owner) return;
+    set((s) => ({ sync: applyPushResults(s.sync, batch, results), refused: null }));
     await persist();
   }
 }
 
 function onProblem(e: unknown) {
-  if (e instanceof ApiError && e.status === 401) return set({ status: 'signedOut' });
-  if (e instanceof ApiError && e.status === 503) return set({ status: 'unconfigured', missing: e.missing });
-  const link = e instanceof ApiError && e.status < 500 ? 'refused' : 'offline';
-  set((s) => ({ link, status: s.status === 'loading' ? 'unreachable' : s.status }));
+  const code = errorCode(e);
+  // The session watcher notices this too and shows the sign-in screen.
+  if (code === 'signed_out') return;
+  set((s) => ({ refused: code === 'storage_full' ? 'full' : 'refused', status: s.status === 'loading' ? 'unreachable' : s.status }));
 }
 
 const persist = async () => {
@@ -109,6 +159,8 @@ const undoStack: Array<{ changes: Change[]; label: string }> = [];
 
 function apply(changes: Change[]) {
   set((s) => ({ sync: applyLocal(s.sync, changes) }));
+  const { user, sync } = get();
+  if (user) noteEdits(user.id, changes.map((c) => sync.pending[keyOf(c)]));
   void persist();
   clearTimeout(timer);
   timer = setTimeout(() => void refresh(), SAVE_DELAY_MS);
@@ -147,15 +199,26 @@ export function resolveConflict(index: number, keep: 'mine' | 'theirs') {
 }
 
 /** Returns how many edits are still unsent; signs out only when there are none, or when forced. */
-export async function signOut(force = false): Promise<number> {
-  await refresh();
-  const { user, sync } = get();
-  const waiting = Object.keys(sync.pending).length;
-  if (waiting && !force) return waiting;
-  await logout();
-  if (user) await clearCache(user.id);
+export async function signOut(endSession: () => Promise<void>, force = false): Promise<number> {
+  if (!force) {
+    // Offline, a save never finishes, so do not wait for it for long.
+    if (unsent()) await Promise.race([refresh(), new Promise((r) => setTimeout(r, 6000))]);
+    if (unsent()) return unsent();
+  }
+  await endSession();
+  await forget();
+  return 0;
+}
+const unsent = () => Object.keys(get().sync.pending).length;
+
+/** Removes this person's copy from this device. */
+export async function forget() {
+  const { user } = get();
+  head = null;
   localStorage.removeItem(USER_KEY);
   undoStack.length = 0;
-  set({ status: 'signedOut', user: null, sync: emptySync() });
-  return 0;
+  // Whoever signs in next starts at Today, not on the page this person left.
+  history.replaceState(null, '', '/');
+  set({ status: 'signedOut', user: null, sync: emptySync(), refused: null });
+  if (user) await clearCache(user.id).catch(() => {});
 }

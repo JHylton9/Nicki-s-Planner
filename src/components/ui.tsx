@@ -11,6 +11,8 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
+  cloneElement,
+  isValidElement,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../lib/format.ts';
@@ -34,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
         disabled={disabled || busy}
         className={cx(
           'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed',
-          size === 'sm' ? 'h-9 px-3.5 text-sm' : 'h-11 px-5',
+          size === 'sm' ? 'h-9 px-3.5 text-sm pointer-coarse:h-11' : 'h-11 px-5',
           VARIANTS[variant],
           className,
         )}
@@ -55,7 +57,7 @@ export function IconButton({ label, className, active, ...rest }: ButtonHTMLAttr
       title={label}
       aria-pressed={active}
       className={cx(
-        'inline-flex size-10 shrink-0 items-center justify-center rounded-md transition active:scale-[0.96] disabled:opacity-40 [&_svg]:size-[18px]',
+        'inline-flex size-10 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-md transition active:scale-[0.96] disabled:opacity-40 [&_svg]:size-[18px]',
         active ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-tint-strong',
         className,
       )}
@@ -152,7 +154,7 @@ export function InfoTip({ text, label = 'About this chart' }: { text: string; la
           setOpen(true);
         }}
         className={cx(
-          'inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-tint hover:text-foreground',
+          'inline-flex size-9 items-center justify-center rounded-md text-muted pointer-coarse:size-11 transition-colors hover:bg-tint hover:text-foreground',
           open && 'bg-tint text-foreground',
         )}
       >
@@ -216,12 +218,16 @@ export function Badge({ children, tone = 'neutral', className, title }: { childr
 }
 
 export function Field({ label, hint, children, className }: { label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string }) {
+  const id = useId();
+  // The hint describes the control. It is not part of its name.
   return (
-    <label className={cx('flex flex-col gap-2', className)}>
-      <span className="text-sm text-muted">{label}</span>
-      {children}
-      {hint && <span className="text-xs text-muted">{hint}</span>}
-    </label>
+    <div className={cx('flex flex-col gap-2', className)}>
+      <label className="flex flex-col gap-2">
+        <span className="text-sm text-muted">{label}</span>
+        {hint && isValidElement<{ 'aria-describedby'?: string }>(children) ? cloneElement(children, { 'aria-describedby': id }) : children}
+      </label>
+      {hint && <span id={id} className="text-xs text-muted">{hint}</span>}
+    </div>
   );
 }
 
@@ -255,7 +261,7 @@ export function Checkbox({ checked, onChange, label, className, disabled, indete
     if (ref.current) ref.current.indeterminate = !!indeterminate;
   }, [indeterminate]);
   return (
-    <label className={cx('flex cursor-pointer items-center gap-3 select-none', disabled && 'opacity-50', className)}>
+    <label className={cx('flex cursor-pointer items-center gap-3 select-none pointer-coarse:min-h-11', disabled && 'opacity-50', className)}>
       <input ref={ref} type="checkbox" className="size-5 shrink-0 accent-(--accent)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="min-w-0 flex-1">{label}</span>
     </label>
@@ -264,7 +270,7 @@ export function Checkbox({ checked, onChange, label, className, disabled, indete
 
 export function Segmented<T extends string>({ value, onChange, options, size = 'md', label }: { value: T; onChange: (v: T) => void; options: Array<{ value: T; label: ReactNode; title?: string }>; size?: Size; label?: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full rounded-lg bg-tint p-1.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full rounded-lg bg-tint p-1.5 pointer-coarse:p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -276,6 +282,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
           className={cx(
             'rounded-md font-medium whitespace-nowrap transition-colors',
             size === 'sm' ? 'h-8 px-3 text-sm' : 'h-9 px-4 text-sm',
+            'pointer-coarse:h-11',
             value === o.value ? 'bg-accent text-accent-foreground' : 'text-muted hover:text-foreground',
           )}
         >
@@ -347,8 +354,9 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
         onClose();
       }}
       className={cx(
+        // At the top of a phone, so the keyboard never covers the buttons.
         'm-auto max-h-[88dvh] w-[calc(100vw-2rem)] rounded-xl bg-overlay p-0 text-foreground shadow-overlay backdrop:bg-[oklch(20%_0.02_40/0.38)] backdrop:backdrop-blur-md',
-        'max-w-xl',
+        'max-w-xl max-sm:mt-[max(1rem,env(safe-area-inset-top))]',
       )}
     >
       {open && (
@@ -382,7 +390,7 @@ export function Drawer({ open, onClose, title, children, actions, docked, width 
       role="dialog"
       aria-modal="false"
       aria-label={typeof title === 'string' ? title : 'Details'}
-      className={cx('flex flex-col bg-overlay', docked ? 'shrink-0 overflow-hidden rounded-xl' : 'fixed inset-y-0 right-0 z-[600] shadow-overlay', width)}
+      className={cx('flex flex-col bg-overlay', docked ? 'shrink-0 overflow-hidden rounded-xl' : 'fixed inset-y-0 right-0 z-[600] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-overlay', width)}
     >
       <header className="flex items-center gap-2 pt-4 pr-4 pb-1 pl-6">
         <div className="min-w-0 flex-1 text-sm text-muted">{title}</div>

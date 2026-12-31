@@ -1,5 +1,9 @@
 import { AREA_COLOURS } from '../../config/colours.ts';
+import { byteSize } from '../util/same.ts';
 import { bool, list, nullable, num, oneOf, shape, str, type Of } from './shape.ts';
+
+/** The database takes at most 1 MB per record. */
+const MAX_BYTES = 900_000;
 
 /** Bump when a stored record's shape changes. */
 export const SCHEMA_VERSION = 1;
@@ -94,5 +98,5 @@ export function checkChange(value: unknown): string | null {
   const problem = id(c.id, 'id');
   if (problem) return problem;
   if (c.data === null) return null;
-  return SHAPES[c.kind as Kind](c.data, c.kind) ?? ((c.data as { id: string }).id === c.id ? null : 'id does not match the record');
+  return SHAPES[c.kind as Kind](c.data, c.kind) ?? ((c.data as { id: string }).id !== c.id ? 'id does not match the record' : byteSize(c.data) > MAX_BYTES ? 'this item is too large' : null);
 }
