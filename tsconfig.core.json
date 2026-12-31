@@ -1,0 +1,6 @@
+{
+  // Compiles src/core without DOM or Vite types, so browser-only globals fail the type check there.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": ["node"] },
+  "include": ["src/core"]
+}

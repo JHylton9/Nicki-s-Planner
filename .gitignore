@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vercel/
+.local-db/
+test-results/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Working documents stay local (house default); README.md and CLAUDE.md are shared.
+docs/
+project.md
+DESIGN.md
+CHANGELOG.md
