@@ -149,8 +149,10 @@ test('projects, sub-tasks and the board work together', async ({ page }) => {
   await nav(page, 'Projects');
   await page.getByRole('textbox', { name: 'New area' }).fill('Home');
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'New project in Home' }).click();
   await page.getByRole('region', { name: 'Home' }).getByRole('textbox', { name: 'New project' }).fill('House move');
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'House move' })).toBeVisible();
   await page.getByRole('textbox', { name: 'New task' }).fill('Pack');
   await page.keyboard.press('Enter');
   await row(page, 'Pack').getByRole('button').click();
@@ -209,7 +211,8 @@ for (const size of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'phon
     await add(page, 'Lunch with Sam today 10:30am 1h', 'Event');
     await page.goto('/projects');
     if (size.name === 'desktop') await page.setViewportSize(size);
-    await page.getByRole('region', { name: 'Home' }).getByRole('textbox', { name: 'New project' }).fill('House move');
+    await page.getByRole('button', { name: 'New project in Home' }).click();
+  await page.getByRole('region', { name: 'Home' }).getByRole('textbox', { name: 'New project' }).fill('House move');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'House move' })).toBeVisible();
     const projectUrl = page.url();
@@ -229,11 +232,9 @@ for (const size of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'phon
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} scrolls sideways`).toBeLessThanOrEqual(0);
     }
     await page.goto('/');
-    if (size.name === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
-    await page.getByRole('button', { name: 'Use light theme' }).click();
-    if (size.name === 'phone') await page.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Use dark theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(row(page, 'Call movers')).toBeVisible();
-    await page.screenshot({ path: `test-results/shots/${size.name}-today-light.png` });
+    await page.screenshot({ path: `test-results/shots/${size.name}-today-dark.png` });
   });
 }

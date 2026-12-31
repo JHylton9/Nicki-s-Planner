@@ -15,7 +15,7 @@ export const Dot = ({ colour, className }: { colour: string | null | undefined; 
 );
 
 /** Text that saves when you leave it, press Enter, or pause typing. */
-export function AutoText({ value, onSave, label, multiline, className, placeholder, required }: { value: string; onSave: (v: string) => void; label: string; multiline?: boolean; className?: string; placeholder?: string; required?: boolean }) {
+export function AutoText({ value, onSave, label, multiline, heading, className, placeholder, required }: { value: string; onSave: (v: string) => void; label: string; multiline?: boolean; /** Large, and wraps instead of cutting off a long name. */ heading?: boolean; className?: string; placeholder?: string; required?: boolean }) {
   const [draft, setDraft] = useState(value);
   const latest = useRef({ draft, value, onSave });
   latest.current = { draft, value, onSave };
@@ -38,10 +38,23 @@ export function AutoText({ value, onSave, label, multiline, className, placehold
       if (required && !draft.trim()) setDraft(value);
     },
   };
+  if (heading) {
+    return (
+      <textarea
+        {...shared} rows={1} onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          e.currentTarget.blur();
+        }}
+        className="-mx-2 field-sizing-content w-[calc(100%+1rem)] resize-none rounded-md bg-transparent px-2 py-1 text-[1.75rem] leading-[1.1] font-medium tracking-[-0.03em] transition-colors hover:bg-tint focus:outline-2 focus:outline-focus"
+      />
+    );
+  }
   return multiline ? (
     <textarea
       {...shared} rows={4} onChange={(e) => setDraft(e.target.value)}
-      className={cx('w-full resize-y rounded-md border border-border bg-surface px-2.5 py-2 text-sm placeholder:text-muted focus:border-focus focus:outline-none', className)}
+      className={cx('w-full resize-y rounded-md bg-tint px-3.5 py-3 transition-colors placeholder:text-muted hover:bg-tint-strong focus:outline-2 focus:outline-focus', className)}
     />
   ) : (
     <Input {...shared} className={className} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
@@ -57,9 +70,9 @@ export function TaskCheck({ task }: { task: Task }) {
         e.stopPropagation();
         toggleTask(task);
       }}
-      className={cx('-m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-foreground', done && 'text-success')}
+      className={cx('group/check -m-2 grid size-10 shrink-0 place-items-center rounded-full text-foreground')}
     >
-      <span className={cx('grid size-[18px] place-items-center rounded-full border-2 border-current', done && 'bg-success text-surface')}>{done && <Check className="size-3" strokeWidth={3.5} aria-hidden />}</span>
+      <span className={cx('grid size-[22px] place-items-center rounded-full border-[1.5px] border-current transition-colors', done ? 'bg-accent text-accent-foreground' : 'group-hover/check:bg-tint-strong')}>{done && <Check className="size-3.5 stroke-3!" aria-hidden />}</span>
     </button>
   );
 }
@@ -76,37 +89,37 @@ export function TaskRow({ task, today, showPlace = true, indent = 0, after }: { 
   const done = task.status === 'done';
   return (
     <li
-      className={cx('flex min-h-10 items-center gap-2 rounded-md border border-transparent px-2 py-1 hover:bg-surface-secondary', open && 'border-highlight/60 bg-surface-secondary')}
-      style={indent ? { marginLeft: indent * 22 } : undefined}
+      className={cx('@container flex min-h-13 flex-wrap items-center gap-x-3 rounded-md px-3 py-1.5 transition-colors hover:bg-tint', open && 'bg-tint-strong!')}
+      style={indent ? { marginLeft: indent * 34 } : undefined}
     >
       <TaskCheck task={task} />
-      <button type="button" onClick={() => select({ kind: 'task', id: task.id })} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0.5 py-0.5 text-left">
-        <span className={cx('min-w-0 break-words', done && 'text-muted line-through')}>{task.title}</span>
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+      <button type="button" onClick={() => select({ kind: 'task', id: task.id })} className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1.5 py-1 text-left @lg:flex-row @lg:items-center @lg:justify-between">
+        <span className={cx('min-w-0 font-medium break-words', done && 'text-muted line-through')}>{task.title}</span>
+        <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-muted empty:hidden @lg:shrink-0 @lg:justify-end">
           {blocked && <Badge tone="warning"><Ban className="size-3" aria-hidden />Blocked</Badge>}
           {task.status === 'doing' && <Badge tone="info"><Circle className="size-2 fill-current" aria-hidden />In progress</Badge>}
           {task.someday && !done && <Badge>Someday</Badge>}
           {task.at && <Meta icon={<Clock />}>{fmtTime(task.at)}</Meta>}
           {task.when && task.when !== today && !done && <Meta icon={<CalendarClock />} tone={late && !task.due ? 'danger' : undefined}>{late && !task.due ? `Planned ${fmtDay(task.when, today)}` : fmtDay(task.when, today)}</Meta>}
           {task.due && !done && <Meta icon={<Flag />} tone={late ? 'danger' : task.due === today ? 'warning' : undefined}>{late ? 'Overdue' : 'Due'} {fmtDay(task.due, today)}</Meta>}
-          {task.durationMin && <span className="tabular">{fmtLength(task.durationMin)}</span>}
+          {task.durationMin && <span>{fmtLength(task.durationMin)}</span>}
           {task.repeat && <Meta icon={<Repeat />}>Repeats</Meta>}
-          {kids.length > 0 && <Meta icon={<ListTree />}><span className="tabular">{kids.filter((k) => k.status === 'done').length}/{kids.length}</span></Meta>}
+          {kids.length > 0 && <Meta icon={<ListTree />}><span>{kids.filter((k) => k.status === 'done').length}/{kids.length}</span></Meta>}
           {showPlace && (project || area) && (
             <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Dot colour={taskColour(task, items)} className="size-2" />
+              <Dot colour={taskColour(task, items)} />
               <span className="truncate">{project?.name ?? area?.name}</span>
             </span>
           )}
         </span>
       </button>
-      {after}
+      {after && <span className="basis-full pb-1 pl-9 @lg:basis-auto @lg:p-0">{after}</span>}
     </li>
   );
 }
 
 function Meta({ icon, tone, children }: { icon: ReactNode; tone?: 'danger' | 'warning'; children: ReactNode }) {
-  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap [&>svg]:size-3', tone === 'danger' && 'font-medium text-danger', tone === 'warning' && 'font-medium text-warning')}>{icon}{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap [&>svg]:size-3.5', tone === 'danger' && 'font-medium text-danger', tone === 'warning' && 'font-medium text-warning')}>{icon}{children}</span>;
 }
 
 /** A search box that adds a link to an existing record. */
@@ -140,16 +153,16 @@ export function LinkPicker({ label, options, onPick, empty }: { label: string; o
         }}
       />
       {open && (
-        <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-overlay p-1 shadow-overlay">
+        <ul className="absolute inset-x-0 top-full z-10 mt-2 max-h-64 overflow-y-auto rounded-lg bg-overlay p-1.5 shadow-overlay ring-1 ring-border">
           {hits.map((o) => (
             <li key={o.id}>
-              <button type="button" onClick={() => pick(o.id)} className="flex w-full items-baseline justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface-secondary">
+              <button type="button" onClick={() => pick(o.id)} className="flex w-full items-baseline justify-between gap-3 rounded-md px-3 py-2 text-left hover:bg-tint">
                 <span className="truncate">{o.title}</span>
                 {o.hint && <span className="shrink-0 text-xs text-muted">{o.hint}</span>}
               </button>
             </li>
           ))}
-          {!hits.length && <li className="px-2 py-1.5 text-sm text-muted">{empty}</li>}
+          {!hits.length && <li className="px-3 py-2 text-muted">{empty}</li>}
         </ul>
       )}
     </div>

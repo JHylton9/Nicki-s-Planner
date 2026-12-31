@@ -1,14 +1,15 @@
-import { CalendarPlus, Plus, Sparkles } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, Plus } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Dot, TaskRow } from '../components/bits.tsx';
-import { Button, Card, EmptyState, InfoTip, PageHeader } from '../components/ui.tsx';
+import { Filters } from '../components/Filters.tsx';
+import { Button, Card, EmptyState, InfoTip } from '../components/ui.tsx';
 import type { Occurrence } from '../core/calendar/expand.ts';
 import { addDays, daysFrom } from '../core/dates/dates.ts';
 import type { Task } from '../core/model/types.ts';
 import { isBlocked } from '../core/plan/tasks.ts';
-import { buildToday, isOverdue } from '../core/plan/today.ts';
-import { cx, fmtDay, fmtLength, fmtLong, fmtTime, fmtWeekday, plural } from '../lib/format.ts';
+import { buildToday, isOverdue, nextUp } from '../core/plan/today.ts';
+import { colourVar, cx, fmtDay, fmtLength, fmtLongDate, fmtLongWeekday, fmtTime, fmtWeekday, plural } from '../lib/format.ts';
 import { useWallNow } from '../lib/today.ts';
 import { addStarterAreas } from '../state/actions.ts';
 import { eventColour, useFiltered, useOccurrences } from '../state/selectors.ts';
@@ -34,23 +35,27 @@ export default function Today() {
   const nothing = !plan.overdue.length && !plan.today.length;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3 sm:p-5">
-      <PageHeader eyebrow={fmtLong(today)} title="Today" />
-
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        <Stat label="Overdue" value={plan.overdue.length} tone={plan.overdue.length ? 'danger' : undefined} active={focus === 'overdue'} onClick={() => toggle('overdue')} />
-        <Stat label="To do today" value={plan.today.length} active={focus === 'today'} onClick={() => toggle('today')} />
-        <Stat label="Blocked" value={blocked.length} tone={blocked.length ? 'warning' : undefined} active={focus === 'blocked'} onClick={() => toggle('blocked')} />
-        <div className="relative rounded-lg border border-border bg-surface px-4 py-3 shadow-surface">
-          <div className="eyebrow">Planned work</div>
-          <div className="tabular text-xl font-semibold">{plan.planned.minutes === null ? <span className="text-base text-muted">Unavailable</span> : fmtLength(plan.planned.minutes)}</div>
-          <div className="text-xs text-muted">{plan.planned.total ? `${plan.planned.withLength} of ${plural(plan.planned.total, 'task')} with a length` : 'Nothing planned today'}</div>
-          <div className="absolute top-1.5 right-1.5"><InfoTip label="About planned work" text="Adds up the length of today's tasks. Tasks without a length are not counted, so set one to make this useful." /></div>
+    <div className="page">
+      <Hero title={fmtLongWeekday(today)} subtitle={fmtLongDate(today)}>
+        <UpNext next={nextUp(todays, tasks, now)} />
+      </Hero>
+      <Filters />
+      <div className="grid grid-cols-2 gap-3 @3xl/main:grid-cols-4">
+        <Stat label="Overdue" value={plan.overdue.length} fill="on-pigment bg-hot" active={focus === 'overdue'} onClick={() => toggle('overdue')} />
+        <Stat label="To do today" value={plan.today.length} fill="bg-accent text-accent-foreground" active={focus === 'today'} onClick={() => toggle('today')} />
+        <Stat label="Blocked" value={blocked.length} fill="on-pigment bg-(--layer-gold)" active={focus === 'blocked'} onClick={() => toggle('blocked')} />
+        <div className="relative flex min-h-36 flex-col justify-between gap-3 rounded-xl bg-surface p-5 sm:min-h-40 sm:p-6">
+          <div className="pr-8 font-medium">Planned work</div>
+          <div>
+            <div className={cx('font-medium tracking-[-0.04em]', plan.planned.minutes === null ? 'text-lg text-muted' : 'text-[clamp(1.75rem,1.3rem+1.6vw,2.75rem)] leading-none')}>{plan.planned.minutes === null ? 'Unavailable' : fmtLength(plan.planned.minutes)}</div>
+            <div className="mt-2 text-sm text-muted">{plan.planned.total ? `${plan.planned.withLength} of ${plural(plan.planned.total, 'task')} with a length` : 'Nothing planned today'}</div>
+          </div>
+          <div className="absolute top-3.5 right-3.5"><InfoTip label="About planned work" text="Adds up the length of today's tasks. Tasks without a length are not counted, so set one to make this useful." /></div>
         </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="grid items-start gap-3 @4xl/main:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
           {show('overdue') && plan.overdue.length > 0 && <TaskCard title="Overdue" tasks={plan.overdue} today={today} />}
           {show('today') && plan.today.length > 0 && <TaskCard title="To do today" tasks={plan.today} today={today} />}
           {focus === 'blocked' && blocked.length > 0 && <TaskCard title="Blocked" tasks={blocked} today={today} />}
@@ -61,9 +66,9 @@ export default function Today() {
           )}
           {focus === 'all' && plan.upcoming.length > 0 && <TaskCard title="Coming up this week" tasks={plan.upcoming} today={today} />}
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Schedule" actions={<Button size="sm" variant="ghost" icon={<CalendarPlus className="size-4" />} onClick={() => setUi({ adding: { when: today, event: true } })}>Event</Button>}>
-            {todays.length ? <ul className="flex flex-col gap-1">{todays.map((o) => <ScheduleRow key={o.key} o={o} colour={eventColour(o, items)} past={!!o.endTime && `${o.lastDay}T${o.endTime}` < now} />)}</ul> : <p className="py-2 text-sm text-muted">No events today.</p>}
+        <div className="flex min-w-0 flex-col gap-3">
+          <Card title="Schedule" actions={<Button size="sm" icon={<CalendarPlus className="size-[18px]" />} onClick={() => setUi({ adding: { when: today, event: true } })}>Event</Button>}>
+            {todays.length ? <ul className="-mx-3 flex flex-col">{todays.map((o) => <ScheduleRow key={o.key} o={o} colour={eventColour(o, items)} past={!!o.endTime && `${o.lastDay}T${o.endTime}` < now} />)}</ul> : <p className="text-muted">No events today.</p>}
           </Card>
           <Week today={today} tasks={tasks} occurrences={occurrences} />
         </div>
@@ -72,18 +77,58 @@ export default function Today() {
   );
 }
 
-function Stat({ label, value, tone, active, onClick }: { label: string; value: number; tone?: 'danger' | 'warning'; active: boolean; onClick: () => void }) {
+/** The artwork that opens Today and the first-run screen. */
+const Hero = ({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) => (
+  <header className="artwork on-art -mx-(--edge) -mt-(--bar) flex min-h-[22rem] flex-col justify-between gap-8 rounded-b-[2.25rem] px-(--edge) pt-[calc(var(--bar)+1rem)] pb-5 sm:pb-7 @3xl/main:min-h-[24rem] @3xl/main:flex-row @3xl/main:items-end">
+    <div className="flex flex-1 flex-col justify-between gap-6 self-stretch">
+      <p className="text-lg">{subtitle}</p>
+      <h1 className="display">{title}</h1>
+    </div>
+    {children}
+  </header>
+);
+
+function UpNext({ next }: { next: ReturnType<typeof nextUp> }) {
+  if (!next) {
+    return (
+      <div className="glass-ink w-full rounded-lg p-5 @3xl/main:w-80">
+        <p className="text-sm text-muted">Up next</p>
+        <p className="title mt-1.5">Nothing else with a time today</p>
+      </div>
+    );
+  }
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={cx('rounded-lg border bg-surface px-4 py-3 text-left shadow-surface hover:bg-surface-secondary', active ? 'border-highlight' : 'border-border')}>
-      <div className="eyebrow">{label}</div>
-      <div className={cx('tabular text-xl font-semibold', tone === 'danger' && 'text-danger', tone === 'warning' && 'text-warning')}>{value}</div>
-      <div className="text-xs text-muted">{active ? 'Showing only these' : 'Show only these'}</div>
+    <button type="button" onClick={() => select({ kind: next.kind, id: next.id, at: next.at })} className="glass-ink group flex w-full flex-col gap-8 rounded-lg p-5 text-left @3xl/main:w-80">
+      <span className="flex w-full items-start justify-between gap-4">
+        <span className="min-w-0">
+          <span className="block text-sm text-muted">Up next</span>
+          <span className="title mt-1.5 line-clamp-2 break-words">{next.title}</span>
+        </span>
+        <ArrowUpRight className="size-5 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+      </span>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="text-[2rem] leading-none font-medium tracking-[-0.04em]">{fmtTime(next.time)}</span>
+        <span className="text-sm text-muted">{next.inMinutes ? `in ${fmtLength(next.inMinutes)}` : 'now'}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Filled only when there is something to look at, so colour is worth noticing. */
+function Stat({ label, value, fill, active, onClick }: { label: string; value: number; fill: string; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} title={active ? 'Show everything' : 'Show only these'} className={cx('flex min-h-36 flex-col justify-between gap-3 rounded-xl p-5 text-left transition hover:brightness-[0.97] active:scale-[0.99] sm:min-h-40 sm:p-6', value ? fill : 'bg-surface text-muted', active && 'outline-2 outline-offset-3 outline-(--ring) [--ring:currentColor]')}>
+      <span className="font-medium">{label}</span>
+      <span className="flex items-end justify-between gap-3">
+        <span className="text-[clamp(3.5rem,2.6rem+3vw,5.5rem)] leading-[0.8] font-medium tracking-[-0.06em]">{value}</span>
+        {active && <span className="text-right text-sm leading-tight">Showing only these</span>}
+      </span>
     </button>
   );
 }
 
 const TaskCard = ({ title, tasks, today }: { title: string; tasks: Task[]; today: string }) => (
-  <Card title={<>{title} <span className="tabular font-normal text-muted">{tasks.length}</span></>} bodyClass="px-2! sm:px-2!">
+  <Card title={<>{title} <sup className="text-xs text-muted">{tasks.length}</sup></>} bodyClass="px-2! pb-3! sm:px-4! sm:pb-4!">
     <ul>{tasks.map((t) => <TaskRow key={t.id} task={t} today={today} />)}</ul>
   </Card>
 );
@@ -91,12 +136,12 @@ const TaskCard = ({ title, tasks, today }: { title: string; tasks: Task[]; today
 function ScheduleRow({ o, colour, past }: { o: Occurrence; colour: string | undefined; past: boolean }) {
   return (
     <li>
-      <button type="button" onClick={() => select({ kind: 'event', id: o.eventId, at: o.key.slice(o.eventId.length + 1) })} className={cx('flex w-full items-start gap-3 rounded-md px-2 py-1.5 text-left hover:bg-surface-secondary', past && 'opacity-60')}>
-        <span className="tabular w-16 shrink-0 text-sm text-muted">{o.startTime ? fmtTime(o.startTime) : 'All day'}</span>
-        <Dot colour={colour} className="mt-1.5" />
+      <button type="button" onClick={() => select({ kind: 'event', id: o.eventId, at: o.key.slice(o.eventId.length + 1) })} className={cx('flex w-full items-stretch gap-4 rounded-md py-2.5 pr-3 pl-3 text-left transition-colors hover:bg-tint', past && 'text-muted')}>
+        <span className="tabular w-18 shrink-0 pt-px text-sm text-muted">{o.startTime ? fmtTime(o.startTime) : 'All day'}</span>
+        <span aria-hidden className={cx('w-1.5 shrink-0 rounded-full', past && 'opacity-45')} style={{ background: colourVar(colour) }} />
         <span className="min-w-0">
-          <span className="block break-words">{o.title}</span>
-          {o.location && <span className="block truncate text-xs text-muted">{o.location}</span>}
+          <span className="block font-medium break-words">{o.title}</span>
+          {o.location && <span className="block truncate text-sm text-muted">{o.location}</span>}
         </span>
       </button>
     </li>
@@ -114,23 +159,23 @@ function Week({ today, tasks, occurrences }: { today: string; tasks: Task[]; occ
   const go = useNavigate();
   return (
     <Card title="Next seven days" actions={<InfoTip label="About this chart" text="Counts events and open tasks on each day. A task counts on the day it starts and on its deadline." />}>
-      <ol className="grid grid-cols-7 gap-1">
+      <ol className="-mx-1 grid grid-cols-7 gap-1">
         {days.map((d) => (
           <li key={d.day}>
-            <button type="button" onClick={() => void go(`/calendar?day=${d.day}`)} aria-label={`${fmtDay(d.day, today)}: ${plural(d.events, 'event')}, ${plural(d.tasks, 'task')}`} className="flex w-full flex-col items-center gap-1 rounded-md py-1 hover:bg-surface-secondary">
-              <span className="flex h-20 w-5 flex-col justify-end overflow-hidden rounded-sm bg-surface-secondary">
-                <span style={{ height: `${(d.tasks / most) * 100}%` }} className="bg-(--layer-orange)" />
-                <span style={{ height: `${(d.events / most) * 100}%` }} className={cx('bg-(--layer-blue)', d.tasks > 0 && d.events > 0 && 'border-t border-surface')} />
+            <button type="button" onClick={() => void go(`/calendar?day=${d.day}`)} aria-label={`${fmtDay(d.day, today)}: ${plural(d.events, 'event')}, ${plural(d.tasks, 'task')}`} className="group flex w-full flex-col items-center gap-2 rounded-md py-1">
+              <span className="text-sm font-medium">{d.events + d.tasks || <span className="text-muted">0</span>}</span>
+              <span className="flex h-32 w-full max-w-11 flex-col justify-end gap-0.5 overflow-hidden rounded-sm bg-tint transition-colors group-hover:bg-tint-strong">
+                {d.tasks > 0 && <span style={{ height: `${(d.tasks / most) * 100}%` }} className="rounded-sm bg-accent" />}
+                {d.events > 0 && <span style={{ height: `${(d.events / most) * 100}%` }} className="rounded-sm bg-(--layer-blue)" />}
               </span>
-              <span className="tabular text-xs font-medium">{d.events + d.tasks || '–'}</span>
-              <span className={cx('text-xs', d.day === today ? 'font-semibold' : 'text-muted')}>{fmtWeekday(d.day)}</span>
+              <span className={cx('text-sm', d.day === today ? 'font-medium' : 'text-muted')}>{fmtWeekday(d.day)}</span>
             </button>
           </li>
         ))}
       </ol>
-      <div className="mt-2 flex gap-4 text-xs text-muted">
-        <span className="flex items-center gap-1.5"><Dot colour="blue" />Events</span>
-        <span className="flex items-center gap-1.5"><Dot colour="orange" />Tasks</span>
+      <div className="mt-4 flex gap-5 text-sm text-muted">
+        <span className="flex items-center gap-2"><Dot colour="blue" />Events</span>
+        <span className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full bg-accent" />Tasks</span>
       </div>
     </Card>
   );
@@ -138,23 +183,22 @@ function Week({ today, tasks, occurrences }: { today: string; tasks: Task[]; occ
 
 function Welcome({ hasAreas, onImport }: { hasAreas: boolean; onImport: () => void }): ReactNode {
   const steps = [
-    { icon: <CalendarPlus />, title: 'Bring in your calendar', body: 'Import a file from Google, Outlook or Apple. You see every change before it is saved.', action: <Button onClick={onImport}>Import a calendar</Button> },
-    { icon: <Sparkles />, title: 'Set up your areas', body: 'Areas are the parts of life that never finish, such as home, work or health. Projects sit inside them.', action: hasAreas ? <span className="text-sm text-success">Areas are ready</span> : <Button onClick={addStarterAreas}>Add five to start</Button> },
-    { icon: <Plus />, title: 'Write down the first thing', body: 'Type it the way you would say it: “Call movers tomorrow 3pm”.', action: <Button variant="primary" onClick={() => setUi({ adding: {} })}>Add a task</Button> },
+    { title: 'Write down the first thing', body: 'Type it the way you would say it: “Call movers tomorrow 3pm”.', action: <Button variant="primary" onClick={() => setUi({ adding: {} })}>Add a task</Button> },
+    { title: 'Bring in your calendar', body: 'Import a file from Google, Outlook or Apple. You see every change before it is saved.', action: <Button onClick={onImport}>Import a calendar</Button> },
+    { title: 'Set up your areas', body: 'Areas are the parts of life that never finish, such as home, work or health. Projects sit inside them.', action: hasAreas ? <span className="font-medium text-success">Areas are ready</span> : <Button onClick={addStarterAreas}>Add five to start</Button> },
   ];
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4 sm:py-10">
-      <PageHeader title="Start your planner">Do these in any order.</PageHeader>
-      {steps.map((s) => (
-        <div key={s.title} className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface p-4 shadow-surface">
-          <span className="text-muted [&>svg]:size-5" aria-hidden>{s.icon}</span>
-          <div className="min-w-48 flex-1">
-            <h2 className="font-semibold">{s.title}</h2>
-            <p className="text-sm text-muted">{s.body}</p>
-          </div>
-          {s.action}
-        </div>
-      ))}
+    <div className="page">
+      <Hero title="Start your planner" subtitle="Do these in any order." />
+      <div className="grid gap-3 @4xl/main:grid-cols-3">
+        {steps.map((s) => (
+          <section key={s.title} className="flex flex-col items-start gap-3 rounded-xl bg-surface p-6 sm:p-7">
+            <h2 className="title">{s.title}</h2>
+            <p className="flex-1 pb-6 text-muted">{s.body}</p>
+            {s.action}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

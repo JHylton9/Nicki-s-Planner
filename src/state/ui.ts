@@ -22,7 +22,6 @@ export interface Confirm {
 }
 interface UiStore {
   theme: 'dark' | 'light';
-  navCollapsed: boolean;
   areaId: string | null;
   projectId: string | null;
   selection: Selection | null;
@@ -35,8 +34,7 @@ interface UiStore {
 }
 
 export const useUi = create<UiStore>(() => ({
-  theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
-  navCollapsed: localStorage.getItem('planner.nav') === 'collapsed',
+  theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   areaId: null, projectId: null, selection: null, toasts: [], confirm: null, shift: null, palette: false, adding: null,
 }));
 const { setState: set, getState: get } = useUi;
@@ -61,9 +59,4 @@ export function toggleTheme() {
   };
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
   else apply();
-}
-export function toggleNav() {
-  const navCollapsed = !get().navCollapsed;
-  localStorage.setItem('planner.nav', navCollapsed ? 'collapsed' : 'open');
-  set({ navCollapsed });
 }

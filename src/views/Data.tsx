@@ -1,4 +1,4 @@
-import { CalendarPlus, Download, FileUp, Trash2, Upload } from 'lucide-react';
+import { CalendarPlus, Download, Trash2, Upload } from 'lucide-react';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AutoText, Dot } from '../components/bits.tsx';
 import { ColourPicker } from '../components/DetailPanel.tsx';
@@ -63,20 +63,23 @@ export default function Data() {
 
   const today = todayNow();
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 p-3 sm:p-5">
+    <div className="page">
       <PageHeader title="Calendars and data">Bring calendars in, take your plans out, and keep a backup.</PageHeader>
 
+      <div className="grid items-start gap-3 @4xl/main:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="flex min-w-0 flex-col gap-3">
       <Card title="Import a calendar" actions={<InfoTip label="Where to get the file" text="Google: Settings, Import and export, Export. Outlook on the web: Settings, Shared calendars, publish, then open the ICS link. Apple: File, Export." />}>
         <div
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); void read([...e.dataTransfer.files]); }}
-          className={cx('flex flex-col items-center gap-2 rounded-md border border-dashed border-border px-4 py-8 text-center', over && 'border-focus bg-info/8')}
+          className={cx('flex min-h-72 flex-col items-start justify-between gap-6 rounded-lg bg-tint p-5 transition-colors sm:p-6', over && 'bg-tint-strong outline-2 outline-focus')}
         >
-          <FileUp className="size-6 text-muted" aria-hidden />
-          <p>Drop a calendar file here, or</p>
-          <Button icon={<Upload className="size-4" />} onClick={() => picker.current?.click()}>Choose a file</Button>
+          <p className="max-w-[16ch] text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] leading-[1.05] font-medium tracking-[-0.035em]">Drop a calendar file here</p>
+          <div className="flex w-full flex-wrap items-end justify-between gap-4">
+            <Button variant="primary" icon={<Upload className="size-[18px]" />} onClick={() => picker.current?.click()}>Choose a file</Button>
+            <p className="max-w-xs text-sm text-muted">.ics, or the .zip that Google gives you. You see every change before it is saved, and nothing is ever deleted.</p>
+          </div>
           <input ref={picker} type="file" accept=".ics,.zip,text/calendar" multiple hidden aria-label="Calendar files" onChange={(e) => { void read([...(e.target.files ?? [])]); e.target.value = ''; }} />
-          <p className="text-xs text-muted">.ics, or the .zip that Google gives you. You see every change before it is saved, and nothing is ever deleted.</p>
         </div>
         {busy && <Spinner className="mt-3" label="Reading…" />}
         {problems.map((p) => <Notice key={p} tone="danger" className="mt-3">{p}</Notice>)}
@@ -87,28 +90,30 @@ export default function Data() {
         {calendars.length ? <ul className="flex flex-col divide-y divide-border">{calendars.map((c) => <CalendarRow key={c.id} c={c} />)}</ul> : <EmptyState title="No calendars yet" icon={<CalendarPlus />}>Import one above, or add an event to start your own.</EmptyState>}
       </Card>
 
+      </div>
       <Card title="Take your plans out">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           <Action title="Calendar file" body="Your own events, plus tasks that have a day. Opens in Google, Outlook and Apple." button={
-            <Button icon={<Download className="size-4" />} onClick={() => {
+            <Button icon={<Download className="size-[18px]" />} onClick={() => {
               const mine = Object.values(items.event).filter((e) => items.calendar[e.calendarId]?.source !== 'import');
               download(`planner-${today}.ics`, exportIcs(mine, Object.values(items.task).filter((t) => t.status !== 'done' && !t.someday), systemNow()), 'text/calendar');
             }}>Export calendar</Button>} />
           <Action title="Full backup" body="Everything in the planner, in one file that you can restore here." button={
             <span className="flex flex-wrap gap-2">
-              <Button icon={<Download className="size-4" />} onClick={() => download(`planner-backup-${today}.json`, writeBackup(items, systemNow()), 'application/json')}>Save a backup</Button>
+              <Button icon={<Download className="size-[18px]" />} onClick={() => download(`planner-backup-${today}.json`, writeBackup(items, systemNow()), 'application/json')}>Save a backup</Button>
               <Restore />
             </span>} />
         </div>
       </Card>
+      </div>
     </div>
   );
 }
 
 const Action = ({ title, body, button }: { title: string; body: string; button: ReactNode }) => (
-  <div className="flex flex-col items-start gap-2 rounded-md bg-surface-secondary p-3">
-    <h3 className="text-sm font-semibold">{title}</h3>
-    <p className="flex-1 text-sm text-muted">{body}</p>
+  <div className="flex flex-col items-start gap-2 rounded-lg bg-tint p-5">
+    <h3 className="font-medium">{title}</h3>
+    <p className="flex-1 pb-3 text-muted">{body}</p>
     {button}
   </div>
 );
@@ -121,20 +126,20 @@ function CalendarRow({ c }: { c: Calendar }) {
   return (
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-label={`Change colour of ${c.name}`} aria-expanded={colours} onClick={() => setColours(!colours)} className="grid size-8 place-items-center rounded-md hover:bg-surface-secondary"><Dot colour={c.colour} className="size-4" /></button>
-        <AutoText label="Calendar name" required value={c.name} onSave={(name) => edit.calendar(c, { name })} className="h-8 max-w-60 font-medium" />
-        <Select aria-label={`Area for ${c.name}`} className="h-8 text-sm" value={c.areaId ?? ''} onChange={(e) => edit.calendar(c, { areaId: e.target.value || null })}>
+        <button type="button" aria-label={`Change colour of ${c.name}`} aria-expanded={colours} onClick={() => setColours(!colours)} className="grid size-11 place-items-center rounded-md transition-colors hover:bg-tint"><Dot colour={c.colour} className="size-6" /></button>
+        <AutoText label="Calendar name" required value={c.name} onSave={(name) => edit.calendar(c, { name })} className="max-w-60 font-medium" />
+        <Select aria-label={`Area for ${c.name}`} value={c.areaId ?? ''} onChange={(e) => edit.calendar(c, { areaId: e.target.value || null })}>
           <option value="">No area</option>
           {sorted(items.area).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </Select>
-        <span className="tabular flex-1 text-xs text-muted">{plural(events.length, 'event')}{c.lastImport && ` · imported ${fmtDate(c.lastImport.at.slice(0, 10))}`}</span>
+        <span className="flex-1 text-sm text-muted">{plural(events.length, 'event')}{c.lastImport && ` · imported ${fmtDate(c.lastImport.at.slice(0, 10))}`}</span>
         <IconButton label={`Delete ${c.name}`} onClick={() => removeCalendar(c)}><Trash2 /></IconButton>
       </div>
       {colours && <ColourPicker value={c.colour} onChange={(colour) => { edit.calendar(c, { colour }); setColours(false); }} />}
       {missing.length > 0 && (
-        <details className="text-sm">
+        <details>
           <summary className="cursor-pointer text-warning">{plural(missing.length, 'event')} no longer in the calendar file</summary>
-          <ul className="mt-1 flex flex-col pl-4">{missing.slice(0, 100).map((e) => <li key={e.id}><button type="button" className="py-0.5 text-left hover:underline" onClick={() => select({ kind: 'event', id: e.id })}>{e.title} <span className="text-xs text-muted">{fmtDate(e.start.slice(0, 10))}</span></button></li>)}</ul>
+          <ul className="mt-1 flex flex-col pl-4">{missing.slice(0, 100).map((e) => <li key={e.id}><button type="button" className="py-0.5 text-left hover:underline" onClick={() => select({ kind: 'event', id: e.id })}>{e.title} <span className="text-sm text-muted">{fmtDate(e.start.slice(0, 10))}</span></button></li>)}</ul>
         </details>
       )}
     </li>
@@ -196,10 +201,10 @@ function Preview({ loaded: { file, parsed }, onClose }: { loaded: Loaded; onClos
 function Group({ label, tone, note, rows }: { label: string; tone: 'success' | 'info' | 'warning' | 'danger'; note?: string; rows: Array<{ key: string; title: string; hint: string }> }) {
   if (!rows.length) return null;
   return (
-    <details className="rounded-md bg-surface-secondary px-3 py-2 text-sm">
-      <summary className="cursor-pointer"><Badge tone={tone} className="mr-1.5"><span className="tabular">{rows.length.toLocaleString()}</span></Badge>{label}{note && <span className="text-muted"> · {note}</span>}</summary>
+    <details className="rounded-md bg-tint px-4 py-3">
+      <summary className="cursor-pointer"><Badge tone={tone} className="mr-1.5"><span>{rows.length.toLocaleString()}</span></Badge>{label}{note && <span className="text-muted"> · {note}</span>}</summary>
       <ul className="mt-2 max-h-56 overflow-y-auto">
-        {rows.slice(0, 200).map((r) => <li key={r.key} className="flex justify-between gap-3 py-0.5"><span className="min-w-0 truncate">{r.title}</span><span className="shrink-0 text-xs text-muted">{r.hint}</span></li>)}
+        {rows.slice(0, 200).map((r) => <li key={r.key} className="flex justify-between gap-3 py-0.5"><span className="min-w-0 truncate">{r.title}</span><span className="shrink-0 text-sm text-muted">{r.hint}</span></li>)}
         {rows.length > 200 && <li className="py-0.5 text-muted">and {(rows.length - 200).toLocaleString()} more</li>}
       </ul>
     </details>
@@ -226,7 +231,7 @@ function Restore() {
         open={!!plan} onClose={() => setPlan(null)} title="Restore this backup?"
         footer={<><Button onClick={() => setPlan(null)}>Cancel</Button><Button variant="primary" disabled={!plan?.changes.length} onClick={() => { commit(plan!.changes, `Restored ${plural(plan!.changes.length, 'record')}`); setPlan(null); }}>Restore</Button></>}
       >
-        <p className="text-sm">{plan?.changes.length ? `This adds ${plural(plan.added, 'record')} and puts back an earlier version of ${plan.changed.toLocaleString()}. Anything newer that is not in the backup is kept.` : 'Everything in this backup is already here.'}</p>
+        <p>{plan?.changes.length ? `This adds ${plural(plan.added, 'record')} and puts back an earlier version of ${plan.changed.toLocaleString()}. Anything newer that is not in the backup is kept.` : 'Everything in this backup is already here.'}</p>
         {!!plan?.rejected && <Notice tone="warning" className="mt-3">{plural(plan.rejected, 'damaged record')} will be skipped.</Notice>}
       </Modal>
     </>

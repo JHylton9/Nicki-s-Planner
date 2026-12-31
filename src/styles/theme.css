@@ -1,73 +1,117 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'Host Grotesk';
+  src: url('../assets/fonts/host-grotesk-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 800;
+  font-display: swap;
+  unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Host Grotesk';
+  src: url('../assets/fonts/host-grotesk-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 300 800;
+  font-display: swap;
+  unicode-range: U+D, U+20, U+A0, U+100-107, U+10A-11B, U+11E-123, U+126-130, U+132-133, U+136-137, U+139-148, U+14A-151, U+154-15B, U+15E-165, U+168-17E, U+18F, U+192, U+1CD-1CE, U+1FC-1FD, U+218-21B, U+237, U+259, U+2C7, U+2DD, U+300-304, U+306-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+1EF8-1EF9, U+2020, U+20B9-20BA, U+20BD;
+}
+
 /*
- * Design tokens, shared with the GIS platforms. OKLCH is canonical. Two themes: dark (default) and light.
- * Layer colours mark areas and calendars, and always appear with a label.
+ * The whole look is set here. Rules are in DESIGN.md.
+ *  - Ground: warm stone (light) or ember black (dark). Cards sit on it flat, without borders or shadows.
+ *  - Ink (`accent`) is for actions and the current choice. `hot` only ever means time is pressing.
+ *  - Pigments (`layer-*`) mark areas and calendars. They are bright enough for dark ink in both themes.
  */
 :root,
 [data-theme='light'] {
-  --background: oklch(97.4% 0.005 70);
-  --foreground: oklch(25% 0.012 260);
-  --surface: oklch(99.4% 0.003 70);
-  --surface-secondary: oklch(96.6% 0.005 70);
-  --overlay: oklch(99.4% 0.003 70);
-  --muted: oklch(48% 0.015 260);
-  --accent: oklch(27% 0.014 260);
-  --accent-foreground: oklch(99.4% 0.003 70);
-  --border: oklch(88% 0.009 70);
-  --focus: oklch(55% 0.17 250);
-  --success: oklch(46% 0.1 155);
-  --warning: oklch(58% 0.13 70);
-  --danger: oklch(50% 0.16 25);
-  --info: oklch(50% 0.09 250);
-  --highlight: oklch(62% 0.2 330);
-  --surface-shadow: 0 0 0 1px oklch(25% 0.012 260 / 0.06), 0 1px 2px oklch(25% 0.012 260 / 0.08);
-  --overlay-shadow: 0 0 0 1px oklch(25% 0.012 260 / 0.06), 0 8px 24px oklch(25% 0.012 260 / 0.14);
+  --background: oklch(86.8% 0.021 78);
+  --foreground: oklch(23% 0.01 60);
+  --surface: oklch(98.4% 0.006 85);
+  --surface-secondary: oklch(94% 0.012 80);
+  --overlay: oklch(98.4% 0.006 85);
+  --muted: oklch(44% 0.016 65);
+  --accent: oklch(23% 0.01 60);
+  --accent-foreground: oklch(97% 0.01 85);
+  --border: oklch(23% 0.01 60 / 0.13);
+  --focus: oklch(23% 0.01 60);
+  --success: oklch(45% 0.11 150);
+  --warning: oklch(48% 0.1 70);
+  --danger: oklch(50% 0.19 30);
+  --info: oklch(47% 0.13 255);
+  --hot: oklch(68% 0.205 35);
+  --tint: oklch(23% 0.01 60 / 0.07);
+  --tint-strong: oklch(23% 0.01 60 / 0.13);
+  --overlay-shadow: 0 30px 80px -20px oklch(23% 0.03 50 / 0.38);
+  --glass: linear-gradient(170deg, oklch(100% 0 0 / 0.78), oklch(97% 0.012 78 / 0.58));
+  --glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.85), inset 0 0 0 1px oklch(100% 0 0 / 0.32), 0 10px 30px -14px oklch(23% 0.03 50 / 0.35);
+  --glass-solid: oklch(96% 0.01 80);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23231f1c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.5 4 4 4-4'/%3E%3C/svg%3E");
 
-  --layer-blue: oklch(52% 0.12 250);
-  --layer-orange: oklch(58% 0.15 45);
-  --layer-green: oklch(52% 0.11 150);
-  --layer-violet: oklch(50% 0.14 300);
-  --layer-gold: oklch(60% 0.12 85);
-  --layer-teal: oklch(52% 0.09 200);
-  --layer-rose: oklch(55% 0.16 10);
-  --layer-slate: oklch(48% 0.03 260);
-
-  --font-size-base: 14px;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.875rem;
-  --chrome-gap: 10px;
-  --field-border: 1px;
+  --layer-blue: oklch(73% 0.125 255);
+  --layer-orange: oklch(76% 0.155 55);
+  --layer-green: oklch(81% 0.15 150);
+  --layer-violet: oklch(76% 0.12 300);
+  --layer-gold: oklch(85% 0.15 92);
+  --layer-teal: oklch(79% 0.1 200);
+  --layer-rose: oklch(81% 0.11 350);
+  --layer-slate: oklch(76% 0.02 70);
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --background: oklch(17% 0.012 260);
-  --foreground: oklch(93% 0.008 260);
-  --surface: oklch(21% 0.013 260);
-  --surface-secondary: oklch(25% 0.014 260);
-  --overlay: oklch(23% 0.014 260);
-  --muted: oklch(70% 0.015 260);
-  --accent: oklch(88% 0.01 260);
-  --accent-foreground: oklch(17% 0.012 260);
-  --border: oklch(32% 0.014 260);
-  --focus: oklch(70% 0.14 250);
-  --success: oklch(70% 0.13 155);
-  --warning: oklch(78% 0.13 80);
-  --danger: oklch(68% 0.17 25);
-  --info: oklch(72% 0.1 250);
-  --surface-shadow: 0 0 0 1px oklch(100% 0 0 / 0.06);
-  --overlay-shadow: 0 0 0 1px oklch(100% 0 0 / 0.08);
-  --layer-blue: oklch(68% 0.13 250);
-  --layer-orange: oklch(72% 0.15 50);
-  --layer-green: oklch(70% 0.13 150);
-  --layer-violet: oklch(70% 0.14 300);
-  --layer-gold: oklch(80% 0.14 88);
-  --layer-teal: oklch(74% 0.1 200);
-  --layer-rose: oklch(70% 0.15 10);
-  --layer-slate: oklch(70% 0.03 260);
+  --background: oklch(15.5% 0.012 40);
+  --foreground: oklch(94.5% 0.014 78);
+  --surface: oklch(21% 0.014 45);
+  --surface-secondary: oklch(26% 0.016 48);
+  --overlay: oklch(23% 0.015 46);
+  --muted: oklch(74% 0.02 68);
+  --accent: oklch(94.5% 0.014 78);
+  --accent-foreground: oklch(19% 0.014 45);
+  --border: oklch(94% 0.014 78 / 0.12);
+  --focus: oklch(94.5% 0.014 78);
+  --success: oklch(80% 0.14 150);
+  --warning: oklch(84% 0.13 88);
+  --danger: oklch(74% 0.165 35);
+  --info: oklch(78% 0.11 255);
+  --tint: oklch(94% 0.014 78 / 0.08);
+  --tint-strong: oklch(94% 0.014 78 / 0.15);
+  --overlay-shadow: 0 30px 80px -20px oklch(0% 0 0 / 0.75);
+  --glass: linear-gradient(170deg, oklch(44% 0.028 48 / 0.56), oklch(25% 0.02 45 / 0.62));
+  --glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.2), inset 0 0 0 1px oklch(100% 0 0 / 0.07), 0 14px 34px -14px oklch(0% 0 0 / 0.7);
+  --glass-solid: oklch(27% 0.016 48);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3eadf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.5 4 4 4-4'/%3E%3C/svg%3E");
+  --layer-blue: oklch(74% 0.12 255);
+  --layer-orange: oklch(77% 0.15 55);
+  --layer-green: oklch(81% 0.14 150);
+  --layer-violet: oklch(77% 0.115 300);
+  --layer-gold: oklch(85% 0.14 92);
+  --layer-teal: oklch(80% 0.095 200);
+  --layer-rose: oklch(81% 0.105 350);
+  --layer-slate: oklch(75% 0.02 70);
   color-scheme: dark;
+}
+
+/* Anything placed on a pigment, the hot colour or the artwork takes its colours from here, so shared controls stay readable. */
+.on-pigment {
+  --foreground: oklch(21% 0.02 50);
+  --muted: oklch(21% 0.02 50 / 0.8);
+  --accent: oklch(21% 0.02 50);
+  --accent-foreground: oklch(97% 0.01 85);
+  --border: oklch(21% 0.02 50 / 0.2);
+  --focus: oklch(21% 0.02 50);
+  --tint: oklch(21% 0.02 50 / 0.1);
+  --tint-strong: oklch(21% 0.02 50 / 0.18);
+  color: var(--foreground);
+}
+.on-art {
+  --foreground: oklch(96.5% 0.014 78);
+  --muted: oklch(96.5% 0.014 78 / 0.82);
+  --accent: oklch(96.5% 0.014 78);
+  --accent-foreground: oklch(19% 0.014 45);
+  --border: oklch(100% 0 0 / 0.18);
+  --focus: oklch(96.5% 0.014 78);
+  --tint: oklch(100% 0 0 / 0.12);
+  --tint-strong: oklch(100% 0 0 / 0.2);
+  color: var(--foreground);
 }
 
 @theme inline {
@@ -85,18 +129,27 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
-  --color-highlight: var(--highlight);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: 0.75rem;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --shadow-surface: var(--surface-shadow);
+  --color-hot: var(--hot);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
+  /* Nested corners: a 12px control inside 6px of padding needs an 18px holder. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --font-sans: 'Host Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-xs: 13px;
+  --text-xs--line-height: 1.35;
+  --text-sm: 14.5px;
+  --text-sm--line-height: 1.45;
+  --text-base: 16px;
+  --text-base--line-height: 1.4;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.2;
   --shadow-overlay: var(--overlay-shadow);
 }
 
 html {
-  font-size: var(--font-size-base);
   background: var(--background);
   color: var(--foreground);
   -webkit-text-size-adjust: 100%;
@@ -107,7 +160,9 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   max-width: 100%;
 }
@@ -117,15 +172,88 @@ body {
   min-height: 100dvh;
 }
 
-.tabular {
+.lucide {
+  stroke-width: 1.75;
+}
+
+/* Type: a few sizes, far apart. One weight carries all headings. */
+@utility display {
+  font-size: clamp(3.25rem, 2.1rem + 4.6vw, 6.5rem);
+  font-weight: 500;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+@utility headline {
+  font-size: clamp(2.25rem, 1.7rem + 2.1vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+@utility title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+@utility tabular {
   font-variant-numeric: tabular-nums;
 }
 
-.eyebrow {
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--muted);
+/* Every screen shares the same margins and rhythm. */
+@utility page {
+  margin-inline: auto;
+  display: flex;
+  width: 100%;
+  max-width: 90rem;
+  flex-direction: column;
+  gap: clamp(1rem, 0.7rem + 1vw, 1.5rem);
+  padding-inline: var(--edge) var(--edge-end, var(--edge));
+  padding-bottom: 3rem;
+}
+
+/*
+ * Glass is only for things that float over content: the bar, the dock, messages, and cards on the artwork.
+ * It is never used for a surface that holds a list or a form.
+ */
+@utility glass {
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(26px) saturate(1.8);
+}
+@utility glass-ink {
+  background: linear-gradient(170deg, oklch(34% 0.03 40 / 0.42), oklch(15% 0.02 40 / 0.56));
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.28),
+    inset 0 0 0 1px oklch(100% 0 0 / 0.09),
+    0 18px 40px -18px oklch(0% 0 0 / 0.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+}
+/* The same, dark enough to carry white text over a light page. */
+@utility glass-smoke {
+  background: oklch(20% 0.02 40 / 0.84);
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.22), 0 18px 40px -18px oklch(0% 0 0 / 0.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+}
+/* Softens whatever scrolls behind the bar, strongest at the edge. */
+@utility glass-fade {
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(black 45%, transparent);
+}
+/* Solid for anyone who asks for more contrast. Windows' own transparency switch is a taste setting, so it is not used here. */
+@media (prefers-contrast: more) {
+  .glass {
+    background: var(--glass-solid);
+    backdrop-filter: none;
+  }
+  .glass-ink,
+  .glass-smoke {
+    background: oklch(20% 0.02 40);
+    backdrop-filter: none;
+  }
+}
+
+.artwork {
+  background: oklch(17% 0.03 35) url('../assets/dunes.webp') 70% 58% / cover;
 }
 
 :focus-visible {
@@ -138,6 +266,9 @@ body {
   select,
   textarea {
     font: inherit;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
   @media (pointer: coarse) {
@@ -152,8 +283,8 @@ body {
 .info-tip {
   isolation: isolate;
   overflow: visible;
-  color: oklch(97% 0.006 260);
-  background: oklch(18% 0.018 260);
+  color: oklch(96% 0.014 78);
+  background: oklch(20% 0.02 40);
   border: 1px solid oklch(100% 0 0 / 0.1);
   border-radius: 14px;
   box-shadow: 0 10px 28px oklch(0% 0 0 / 0.42);
@@ -169,7 +300,7 @@ body {
   position: absolute;
   width: 10px;
   height: 10px;
-  background: oklch(18% 0.018 260);
+  background: oklch(20% 0.02 40);
   transform: rotate(45deg);
 }
 
@@ -211,20 +342,7 @@ body {
   background: var(--background);
 }
 
-.skeleton {
-  background: var(--surface-secondary);
-  border-radius: var(--radius-sm);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .skeleton,
   .info-tip {
     animation: none;
   }
@@ -237,7 +355,7 @@ body {
 /* Thin scrollbars, without the arrow buttons Windows draws on short bars. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: var(--tint-strong) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
@@ -249,7 +367,7 @@ body {
   height: 0;
 }
 *::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--tint-strong);
   border-radius: 999px;
 }
 *::-webkit-scrollbar-track,

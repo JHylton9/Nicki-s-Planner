@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildToday, inInbox, taskPlace } from '../../src/core/plan/today.ts';
+import { buildToday, inInbox, nextUp, taskPlace } from '../../src/core/plan/today.ts';
 import { project, task } from './builders.ts';
 
 const today = '2027-01-06';
@@ -41,4 +41,13 @@ test('the inbox holds only tasks with no home and no date', () => {
 test('a task takes its area from its project', () => {
   const projects = { p1: project({ areaId: 'a1' }) };
   expect(taskPlace(task({ projectId: 'p1', areaId: 'zzz' }), projects)).toEqual({ projectId: 'p1', areaId: 'a1' });
+});
+
+test('up next is the soonest timed event or open task still to come today', () => {
+  const at = (id: string, startTime: string | null, day = today) => ({ key: `${id}@${day}`, eventId: id, title: id, day, startTime });
+  const tasks = [task({ id: 'call', title: 'Call', when: today, at: '15:00' }), task({ id: 'gone', when: today, at: '08:00' }), task({ id: 'done', when: today, at: '11:00', status: 'done' }), task({ id: 'tomorrow', when: '2027-01-07', at: '11:00' })];
+  const events = [at('allDay', null), at('past', '09:00'), at('lunch', '12:30'), at('later', '11:00', '2027-01-07')];
+  expect(nextUp(events, tasks, `${today}T10:00`)).toEqual({ kind: 'event', id: 'lunch', at: today, title: 'lunch', time: '12:30', inMinutes: 150 });
+  expect(nextUp(events, tasks, `${today}T13:00`)).toEqual({ kind: 'task', id: 'call', at: undefined, title: 'Call', time: '15:00', inMinutes: 120 });
+  expect(nextUp(events, tasks, `${today}T16:00`)).toBeNull();
 });

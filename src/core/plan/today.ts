@@ -1,4 +1,5 @@
-import { addDays } from '../dates/dates.ts';
+import type { Occurrence } from '../calendar/expand.ts';
+import { addDays, toMinutes } from '../dates/dates.ts';
 import type { Project, Task } from '../model/types.ts';
 
 const open = (t: Task) => t.status !== 'done' && !t.someday;
@@ -31,4 +32,17 @@ export function buildToday(tasks: Task[], today: string) {
 export function taskPlace(t: Task, projects: Record<string, Project>): { projectId: string | null; areaId: string | null } {
   const p = t.projectId ? projects[t.projectId] : undefined;
   return { projectId: p?.id ?? null, areaId: p ? p.areaId : t.areaId };
+}
+
+/** The soonest thing with a time that is still to come today. */
+export function nextUp(occurrences: Array<Pick<Occurrence, 'key' | 'eventId' | 'title' | 'day' | 'startTime'>>, tasks: Task[], now: string) {
+  const today = now.slice(0, 10);
+  const time = now.slice(11);
+  const [first] = [
+    ...occurrences.filter((o) => o.day === today).map((o) => ({ kind: 'event' as const, id: o.eventId, at: o.key.slice(o.eventId.length + 1) as string | undefined, title: o.title, time: o.startTime })),
+    ...tasks.filter((t) => open(t) && t.when === today).map((t) => ({ kind: 'task' as const, id: t.id, at: undefined, title: t.title, time: t.at })),
+  ]
+    .flatMap((x) => (x.time && x.time >= time ? [{ ...x, time: x.time, inMinutes: toMinutes(x.time) - toMinutes(time) }] : []))
+    .sort((a, b) => a.inMinutes - b.inMinutes);
+  return first ?? null;
 }

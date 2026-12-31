@@ -20,7 +20,7 @@ export function ConfirmDialog() {
         </>
       }
     >
-      <p className="text-sm">{confirm?.body}</p>
+      <p className="text-muted">{confirm?.body}</p>
     </Modal>
   );
 }
@@ -40,10 +40,10 @@ export function ShiftDialog() {
         </>
       }
     >
-      <p className="text-sm">These wait for “{shift?.title}” but would now start before it finishes. Deadlines stay where they are.</p>
-      <ul className="mt-3 flex flex-col gap-1.5">
+      <p className="text-muted">These wait for “{shift?.title}” but would now start before it finishes. Deadlines stay where they are.</p>
+      <ul className="mt-4 flex flex-col gap-1.5">
         {shift?.shifts.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-secondary px-3 py-2 text-sm">
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-tint px-4 py-3">
             <span>{task[s.id]?.title}</span>
             <span className="flex items-center gap-2 text-muted">
               {fmtDay(s.from, today)} → <strong className="text-foreground">{fmtDay(s.to, today)}</strong>
@@ -64,7 +64,7 @@ export function Conflicts() {
   const c = conflicts[0];
   if (!c) return null;
   return (
-    <Notice tone="warning" className="m-3 mb-0" title={`“${nameOf(c.theirs) ?? nameOf(c.mine)}” was also changed on another device`}>
+    <Notice tone="warning" className="relative z-10 mx-(--edge) mb-4" title={`“${nameOf(c.theirs) ?? nameOf(c.mine)}” was also changed on another device`}>
       <p>{c.theirs ? 'You are seeing the other device’s version.' : 'The other device deleted it.'}{c.mine ? '' : ' You deleted it here.'}{conflicts.length > 1 && ` ${plural(conflicts.length - 1, 'more change')} to check after this.`}</p>
       <div className="mt-2 flex gap-2">
         <Button size="sm" onClick={() => resolveConflict(0, 'theirs')}>Keep that version</Button>
@@ -77,12 +77,12 @@ export function Conflicts() {
 export function Toasts() {
   const toasts = useUi((s) => s.toasts);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[700] flex flex-col items-center gap-2 px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[700] max-[899px]:bottom-[calc(6.25rem+env(safe-area-inset-bottom))] flex flex-col items-center gap-2 px-4">
       {toasts.map((t) => (
-        <div key={t.id} role={t.tone === 'danger' ? 'alert' : undefined} className="info-tip pointer-events-auto relative flex max-w-md items-center gap-3 py-2 pr-2 pl-3.5 text-sm after:hidden">
+        <div key={t.id} role={t.tone === 'danger' ? 'alert' : undefined} className="glass-smoke on-art pointer-events-auto flex max-w-lg items-center gap-2 rounded-lg p-1.5 pl-5 text-sm">
           <span className="min-w-0">{t.text}</span>
-          {t.action && <button type="button" className="rounded px-2 py-1 font-semibold underline underline-offset-2" onClick={() => { dismiss(t.id); t.action!.run(); }}>{t.action.label}</button>}
-          <button type="button" aria-label="Dismiss" className="p-1 opacity-70 hover:opacity-100" onClick={() => dismiss(t.id)}><X className="size-3.5" /></button>
+          {t.action && <button type="button" className="h-9 rounded-md bg-tint px-3.5 font-medium transition-colors hover:bg-tint-strong" onClick={() => { dismiss(t.id); t.action!.run(); }}>{t.action.label}</button>}
+          <button type="button" aria-label="Dismiss" className="grid size-9 shrink-0 place-items-center rounded-md hover:bg-tint" onClick={() => dismiss(t.id)}><X className="size-4" /></button>
         </div>
       ))}
     </div>

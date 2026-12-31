@@ -22,6 +22,13 @@ npm run build      # types, then bundle
 - `db/schema.sql` holds the tables and the two functions that read and write them.
 - `tests/unit/boundaries.test.ts` enforces these boundaries.
 
+## Look
+
+- All tokens and shared classes are in `src/styles/theme.css`. Use them, never raw colours or one-off sizes.
+- Glass (`glass`, `glass-ink`, `glass-smoke`) is only for things that float, never for a list or a form.
+- `accent` is for actions and the current choice. `hot` only means time is pressing. Area colours always appear beside a name.
+- Put `on-pigment` or `on-art` on coloured or artwork backgrounds so the controls inside stay readable.
+
 ## Rules
 
 - Imports and restores never delete. Show changes before saving, and never drop an edit without telling the person.

@@ -7,7 +7,9 @@ const formatWith = (options: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...options });
   return (day: string) => f.format(date(day));
 };
-export const fmtLong = formatWith({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export const fmtLongWeekday = formatWith({ weekday: 'long' });
+export const fmtLongDate = formatWith({ day: 'numeric', month: 'long', year: 'numeric' });
+export const fmtLongMonth = formatWith({ month: 'long' });
 export const fmtMonth = formatWith({ month: 'long', year: 'numeric' });
 export const fmtShortMonth = formatWith({ month: 'short' });
 export const fmtWeekday = formatWith({ weekday: 'short' });

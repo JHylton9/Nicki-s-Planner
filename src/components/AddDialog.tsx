@@ -56,17 +56,17 @@ export function AddDialog() {
         </>
       }
     >
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save(false); }}>
+      <form className="flex flex-col items-start gap-4" onSubmit={(e) => { e.preventDefault(); save(false); }}>
         <Segmented label="Type" value={kind} onChange={setKind} options={[{ value: 'task', label: 'Task' }, { value: 'event', label: 'Event' }]} />
-        <Input autoFocus aria-label="What do you want to add?" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'task' ? 'Call movers tomorrow 3pm 30m #move' : 'Dentist fri 9:30am 1h'} />
-        <div className="flex min-h-6 flex-wrap items-center gap-1.5" aria-live="polite">
+        <Input autoFocus className="h-18 px-5 text-xl tracking-[-0.02em]" aria-label="What do you want to add?" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'task' ? 'Call movers tomorrow 3pm 30m #move' : 'Dentist fri 9:30am 1h'} />
+        <div className="flex min-h-7 flex-wrap items-center gap-2" aria-live="polite">
           {read.when && <Badge tone="info">{fmtDay(read.when, today)}{read.at && `, ${fmtTime(read.at)}`}</Badge>}
           {read.durationMin && <Badge tone="info">{fmtLength(read.durationMin)}</Badge>}
           {read.due && <Badge tone="warning">Due {fmtDay(read.due, today)}</Badge>}
           {place && <Badge>{place}</Badge>}
-          {!read.when && !read.due && !place && <span className="text-xs text-muted">{kind === 'task' ? 'With no date or project, it goes to your inbox.' : 'With no date, it goes on today.'}</span>}
+          {!read.when && !read.due && !place && <span className="text-sm text-muted">{kind === 'task' ? 'With no date or project, it goes to your inbox.' : 'With no date, it goes on today.'}</span>}
         </div>
-        <p className="text-xs text-muted">Finish with a day, time or length. Use “due fri” for a deadline, #project or @area to file it.</p>
+        <p className="text-sm text-muted">Finish with a day, time or length. Use “due fri” for a deadline, #project or @area to file it.</p>
         <button type="submit" hidden />
       </form>
     </Modal>

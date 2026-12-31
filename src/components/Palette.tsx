@@ -54,9 +54,9 @@ function Body() {
     rows[i].run();
   };
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3 pb-4">
       <Input
-        autoFocus role="combobox" aria-expanded aria-controls="palette-list" aria-activedescendant={rows[at] ? `palette-${at}` : undefined} aria-label="Search"
+        autoFocus className="h-14 px-5 text-lg" role="combobox" aria-expanded aria-controls="palette-list" aria-activedescendant={rows[at] ? `palette-${at}` : undefined} aria-label="Search"
         placeholder="Tasks, projects, events…" value={q} onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -73,11 +73,11 @@ function Body() {
           <li
             key={r.key} id={`palette-${i}`} role="option" aria-selected={i === at} onClick={() => run(i)} onMouseMove={() => setAt(i)}
             ref={(el) => { if (i === at) el?.scrollIntoView({ block: 'nearest' }); }}
-            className={cx('flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0', i === at && 'bg-surface-secondary')}
+            className={cx('flex h-12 cursor-pointer items-center gap-3.5 rounded-md px-4 font-medium [&>svg]:size-[18px] [&>svg]:shrink-0', i === at && 'bg-tint-strong')}
           >
             {r.icon}
             <span className="min-w-0 flex-1 truncate">{r.label}</span>
-            <span className="text-xs text-muted">{r.hint}</span>
+            <span className="text-sm font-normal text-muted">{r.hint}</span>
           </li>
         ))}
       </ul>
