@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values';
-import { MAX_NAME, PHOTO_LIMITS, PHOTO_TYPES } from '../src/core/model/photos.ts';
+import { DEFAULT_BACKGROUND, MAX_NAME, PHOTO_LIMITS, PHOTO_TYPES } from '../src/core/model/photos.ts';
 import { internal } from './_generated/api.js';
 import type { Doc, Id } from './_generated/dataModel.js';
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from './_generated/server.js';
@@ -27,7 +27,7 @@ export const get = query({
     return {
       name: user.name ?? username ?? '', username, password: !!username, google: !!user.google, apple: !!user.apple,
       avatar: avatar ? await show(avatar) : null,
-      background: user.background ?? 'daily',
+      background: user.background ?? DEFAULT_BACKGROUND,
       photos: await Promise.all((await photosOf(ctx, user._id, 'background')).map(show)),
     };
   },
@@ -55,7 +55,7 @@ export const setBackground = mutation({
       const photo = id && (await ctx.db.get('photos', id));
       if (photo?.owner !== user._id || photo.kind !== 'background') throw bad('no such photo');
     } else if (!/^(daily|mine|site:[a-z-]{1,40})$/.test(choice)) throw bad('no such background');
-    await ctx.db.patch('users', user._id, { background: choice === 'daily' ? undefined : choice });
+    await ctx.db.patch('users', user._id, { background: choice });
     return null;
   },
 });

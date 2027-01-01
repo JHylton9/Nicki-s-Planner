@@ -3,7 +3,7 @@ import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@c
 import { useConvexAuth } from 'convex/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { explain, PasswordField, RecoveryCode } from '../components/AccountFields.tsx';
-import { Artwork, useDaily } from '../components/Artwork.tsx';
+import { Artwork, DEFAULT_PICTURE } from '../components/Artwork.tsx';
 import { Toasts } from '../components/Dialogs.tsx';
 import { Logo } from '../components/Logo.tsx';
 import { ProviderButtons, useMethods, useProvider } from '../components/Providers.tsx';
@@ -12,9 +12,9 @@ import { api, convex } from '../data/api.ts';
 import { usePlanner } from '../state/planner.ts';
 import { setUi, useUi } from '../state/ui.ts';
 
-/** Today's picture, the name, and one glass card. */
+/** The default picture, the name, and one glass card. */
 export const Cover = ({ children }: { children: ReactNode }) => (
-  <Artwork as="main" tall show={useDaily()} className="flex min-h-dvh flex-col justify-between gap-10 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-10">
+  <Artwork as="main" tall show={DEFAULT_PICTURE} className="flex min-h-dvh flex-col justify-between gap-10 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-10">
     <h1 className="display"><Logo large /></h1>
     <div className="glass-ink flex w-full max-w-md flex-col gap-5 rounded-xl p-5 sm:p-7">{children}</div>
   </Artwork>

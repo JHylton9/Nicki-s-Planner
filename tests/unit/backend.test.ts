@@ -380,7 +380,9 @@ describe('profile and backgrounds', () => {
     await nicki.mutation(api.profile.setBackground, { choice: `photo:${id}` });
     expect(await nicki.query(api.profile.get, {})).toMatchObject({ background: `photo:${id}`, photos: [{ id, dim: 0.3 }] });
     await nicki.mutation(api.profile.removePhoto, { id: id as any });
-    expect(await nicki.query(api.profile.get, {})).toMatchObject({ background: 'daily', photos: [] });
+    expect(await nicki.query(api.profile.get, {})).toMatchObject({ background: 'site:low-tide', photos: [] });
+    await nicki.mutation(api.profile.setBackground, { choice: 'daily' });
+    expect(await nicki.query(api.profile.get, {})).toMatchObject({ background: 'daily' });
     expect(await kept(t)).toBe(0);
   });
   test('a new profile photo replaces the old one', async () => {

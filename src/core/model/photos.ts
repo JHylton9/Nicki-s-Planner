@@ -10,3 +10,5 @@ export type PhotoKind = keyof typeof PHOTO_LIMITS;
 /** No SVG, which can carry scripts. */
 export const PHOTO_TYPES: readonly string[] = ['image/webp', 'image/jpeg', 'image/png'];
 export const MAX_NAME = 60;
+/** What an account shows until the person chooses something else. */
+export const DEFAULT_BACKGROUND = 'site:low-tide';

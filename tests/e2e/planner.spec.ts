@@ -325,7 +325,15 @@ const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUl
 const picture = (name = 'mine.png') => ({ name, mimeType: 'image/png', buffer: PICTURE });
 const shown = (page: Page) => page.locator('[data-background]').first().getAttribute('data-background');
 
-test('the background changes every day, and one can be kept', async ({ page, browser, who }) => {
+test('the background is Low tide, and can change every day or be another one', async ({ page, browser, who }) => {
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto('/');
+  expect(await shown(visitor)).toBe('low-tide');
+  expect(await shown(page)).toBe('low-tide');
+  await page.getByRole('link', { name: /Change background/ }).click();
+  await expect(page.getByRole('button', { name: 'Low tide' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'New every day' }).click();
+  await expect(page.getByRole('button', { name: 'New every day' })).toHaveAttribute('aria-pressed', 'true');
   const seen: Array<string | null> = [];
   for (const d of [0, 1, 2]) {
     await page.clock.setFixedTime(new Date(Date.now() + d * 86_400_000));
@@ -334,10 +342,10 @@ test('the background changes every day, and one can be kept', async ({ page, bro
   }
   expect(new Set(seen).size).toBe(3);
   await page.getByRole('link', { name: /Change background/ }).click();
-  await page.getByRole('button', { name: 'Low tide' }).click();
-  await expect(page.getByRole('button', { name: 'Low tide' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Dunes' }).click();
+  await expect(page.getByRole('button', { name: 'Dunes' })).toHaveAttribute('aria-pressed', 'true');
   const other = await secondDevice(browser, who);
-  await expect.poll(() => shown(other)).toBe('low-tide');
+  await expect.poll(() => shown(other)).toBe('dunes');
 });
 
 test('own photos can be used as the background and the profile picture, then removed', async ({ page, browser, who }) => {
@@ -358,15 +366,15 @@ test('own photos can be used as the background and the profile picture, then rem
 
   await page.getByRole('button', { name: 'Remove My photo 1' }).click();
   await page.getByRole('button', { name: 'Remove photo' }).click();
-  await expect(page.getByRole('button', { name: 'New every day' })).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => shown(other)).not.toBe('photo');
+  await expect(page.getByRole('button', { name: 'Low tide' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => shown(other)).toBe('low-tide');
 });
 
 test('a file that is not a picture is explained and changes nothing', async ({ page }) => {
   await nav(page, 'Account');
   await page.getByTestId('background-file').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
   await expect(page.getByText('That picture could not be opened')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New every day' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Low tide' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Google sign-in reaches Google with the right return address, and cancelling is explained', async ({ browser }) => {

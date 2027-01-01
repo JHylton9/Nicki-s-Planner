@@ -101,7 +101,7 @@ export function BackgroundsCard() {
     setUi({ confirm: { title: 'Remove this photo?', body: 'It is deleted from your account on every device.', action: 'Remove photo', run: () => void remove({ id: id as Parameters<typeof remove>[0]['id'] }).catch(failed) } });
   return (
     <Card title="Background" id="background">
-      <p className="mb-5 max-w-prose text-muted">Shown at the top of Today. Let it change every day, or keep one you like.</p>
+      <p className="mb-5 max-w-prose text-muted">Shown at the top of Today. Keep one you like, or let it change every day.</p>
       <div role="group" aria-label="Background" className="grid grid-cols-2 gap-x-3 gap-y-4 @2xl/main:grid-cols-3 @5xl/main:grid-cols-4">
         {option('daily', 'New every day', nextThree.map((d) => previewOf(ofTheDay(BACKGROUNDS, d).id)))}
         {photos.length > 1 && option('mine', 'My photos, one a day', nextThree.slice(0, photos.length).map((d) => ({ src: ofTheDay(photos, d).url })))}

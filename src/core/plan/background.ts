@@ -7,12 +7,13 @@ export interface Background {
   id: string;
   dim: number;
 }
-/** What to show for a saved choice. Anything that no longer exists falls back to the picture of the day. */
+/** What to show for a saved choice. Anything that no longer exists falls back to the first of the site's own. */
 export function chooseBackground<S extends Background, P extends Background>(choice: string, site: readonly S[], mine: readonly P[], day: string): S | P {
+  if (choice === 'daily') return ofTheDay(site, day);
   if (choice === 'mine' && mine.length) return ofTheDay(mine, day);
   const [kind, id] = [choice.slice(0, choice.indexOf(':')), choice.slice(choice.indexOf(':') + 1)];
   const fixed = kind === 'site' ? site.find((b) => b.id === id) : kind === 'photo' ? mine.find((b) => b.id === id) : undefined;
-  return fixed ?? ofTheDay(site, day);
+  return fixed ?? site[0];
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

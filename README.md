@@ -30,7 +30,7 @@ Some behaviour worth knowing:
 
 ### Backgrounds
 
-The sign-in screen and Today show a new picture every day. Nothing needs setting up. On the Account screen, each person can keep one picture, or add up to 12 photos of their own and see a different one each day.
+The sign-in screen and Today show Low tide. On the Account screen, each person can pick another picture, see a new one every day, or add up to 12 photos of their own.
 
 ### On your phone
 
