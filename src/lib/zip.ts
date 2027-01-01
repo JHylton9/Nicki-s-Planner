@@ -1,3 +1,5 @@
+import { PlainError } from '../core/util/words.ts';
+
 /** Google Calendar exports a .zip of .ics files. This reads just enough of the format to open one. */
 const MAX_BYTES = 50_000_000;
 
@@ -27,11 +29,11 @@ export async function unzipCalendars(bytes: Uint8Array<ArrayBuffer>): Promise<Ar
     }
     return out;
   } catch (e) {
-    throw e instanceof TooLarge ? e : new Error('This zip file could not be read. Try unzipping it and adding the .ics files.');
+    throw e instanceof TooLarge ? e : new PlainError('This zip file could not be read. Try unzipping it and adding the .ics files.');
   }
 }
 
-class TooLarge extends Error {
+class TooLarge extends PlainError {
   constructor() {
     super('This zip file is too large to open here.');
   }

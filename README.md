@@ -11,7 +11,7 @@ A light planner for projects and everyday life. Tasks, projects, events and impo
 - **Projects:** areas of life hold projects, and projects hold tasks and sub-tasks, as a list or a board.
 - **Timeline:** bars from start day to deadline, with arrows for tasks that wait for others.
 - **Inbox:** anything not yet given a day or a project.
-- **Calendars and data:** import a calendar, export your plans, save and restore a backup.
+- **Calendars and backup:** import a calendar, export your plans, save and restore a backup.
 
 Some behaviour worth knowing:
 

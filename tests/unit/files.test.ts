@@ -63,7 +63,7 @@ test('restoring skips what is identical, updates what differs and deletes nothin
 test('damaged records are counted, and other files are refused', () => {
   const bad = JSON.stringify({ app: 'nickis-planner', schema: 1, items: { task: { x: { id: 'x' } }, user: { y: {} } } });
   expect(planRestore(bad, emptyItems())).toMatchObject({ changes: [], rejected: 1 });
-  expect(() => planRestore('{}', emptyItems())).toThrow('not a backup');
-  expect(() => planRestore('nope', emptyItems())).toThrow('not a backup');
+  expect(() => planRestore('{}', emptyItems())).toThrow('not a Plot backup');
+  expect(() => planRestore('nope', emptyItems())).toThrow('not a Plot backup');
   expect(() => planRestore(JSON.stringify({ app: 'nickis-planner', schema: 99, items: {} }), emptyItems())).toThrow('newer version');
 });

@@ -32,6 +32,7 @@ npm run build      # types, then bundle
 
 ## Rules
 
+- Words people see never name the technology, a field or a raw error. Errors written for people are `PlainError`; anything else goes through `plainly` or `inWords` (`src/core/util/words.ts`).
 - Imports and restores never delete. Show changes before saving, and never drop an edit without telling the person.
 - `when` is the start day and `due` is the deadline. Nothing moves `due` automatically.
 - Event times are wall time plus a zone. Never store them as instants.

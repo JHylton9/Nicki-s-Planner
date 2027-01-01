@@ -48,7 +48,7 @@ export default function Today() {
         <div className="relative flex min-h-36 flex-col justify-between gap-3 rounded-xl bg-surface p-5 sm:min-h-40 sm:p-6">
           <div className="pr-8 font-medium">Planned work</div>
           <div>
-            <div className={cx('font-medium tracking-[-0.04em]', plan.planned.minutes === null ? 'text-lg text-muted' : 'text-[clamp(1.75rem,1.3rem+1.6vw,2.75rem)] leading-none')}>{plan.planned.minutes === null ? 'Unavailable' : fmtLength(plan.planned.minutes)}</div>
+            <div className={cx('font-medium tracking-[-0.04em]', plan.planned.minutes === null ? 'text-lg text-muted' : 'text-[clamp(1.75rem,1.3rem+1.6vw,2.75rem)] leading-none')}>{plan.planned.minutes === null ? (plan.planned.total ? 'No lengths set' : 'None') : fmtLength(plan.planned.minutes)}</div>
             <div className="mt-2 text-sm text-muted">{plan.planned.total ? `${plan.planned.withLength} of ${plural(plan.planned.total, 'task')} with a length` : 'Nothing planned today'}</div>
           </div>
           <div className="absolute top-3.5 right-3.5"><InfoTip label="About planned work" text="Adds up the length of today's tasks. Tasks without a length are not counted, so set one to make this useful." /></div>

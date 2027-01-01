@@ -2,6 +2,7 @@ import ICAL from 'ical.js';
 import { WINDOWS_ZONES } from '../../config/windowsZones.ts';
 import { addDays, addWallMinutes, instantToWall, isZone, wallMinutesBetween, wallToInstant } from '../dates/dates.ts';
 import type { CalendarEvent } from '../model/types.ts';
+import { PlainError, plainly } from '../util/words.ts';
 
 export type ParsedEvent = Omit<CalendarEvent, 'id' | 'calendarId' | 'projectId' | 'missing'>;
 export interface ParsedTodo {
@@ -41,12 +42,12 @@ const toZone = (m: Moment, tz: string | null) => (m.isDay || !m.tz || !tz || m.t
 
 export function parseIcs(input: string): ParsedFile {
   const source = input.replace(/^\uFEFF/, '');
-  if (!/^\s*BEGIN:VCALENDAR/i.test(source)) throw new Error('This is not a calendar file (.ics).');
+  if (!/^\s*BEGIN:VCALENDAR/i.test(source)) throw new PlainError('This is not a calendar file (.ics).');
   let jcal: unknown[];
   try {
     jcal = ICAL.parse(source) as unknown[];
   } catch {
-    throw new Error('This calendar file is damaged and could not be read.');
+    throw new PlainError('This calendar file is damaged and could not be read.');
   }
   const roots = (Array.isArray(jcal[0]) ? jcal : [jcal]).map((j) => new ICAL.Component(j as unknown[]));
 
@@ -59,7 +60,7 @@ export function parseIcs(input: string): ParsedFile {
     // Some programs add a prefix: "/example.org/20240101/America/New_York".
     const tail = tzid.match(/([A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?)$/)?.[1];
     if (tail && isZone(tail)) return tail;
-    warnings.add(`Unknown time zone "${tzid}". Its events are shown at the time written in the file.`);
+    warnings.add(`Plot does not know the time zone "${tzid}". Its events are shown at the time written in the file.`);
     return null;
   };
   const moment = (prop: ICAL.Property, value: unknown = prop.getFirstValue()): Moment => {
@@ -80,7 +81,7 @@ export function parseIcs(input: string): ParsedFile {
     c.getAllProperties(name).flatMap((p) => p.getValues().map((v: unknown) => toZone(moment(p, v), tz)));
   const span = (c: ICAL.Component) => {
     const start = first(c, 'dtstart');
-    if (!start) throw new Error('It has no start date');
+    if (!start) throw new PlainError('It has no start date.');
     const endAt = first(c, 'dtend');
     const length = c.getFirstPropertyValue('duration') as ICAL.Duration | null;
     let end = start.isDay ? addDays(start.wall, 1) : start.wall;
@@ -98,7 +99,7 @@ export function parseIcs(input: string): ParsedFile {
       title = text(c, 'summary');
       read();
     } catch (e) {
-      rejected.push({ title: title || '(No title)', reason: e instanceof Error ? e.message : 'It could not be read' });
+      rejected.push({ title: title || '(No title)', reason: plainly(e, 'Something in it could not be understood.') });
     }
   };
 
@@ -106,7 +107,7 @@ export function parseIcs(input: string): ParsedFile {
   const rule = (c: ICAL.Component, tz: string | null, allDay: boolean) => {
     const rules = c.getAllProperties('rrule');
     if (!rules.length) return null;
-    if (rules.length > 1) warnings.add('Some events have more than one repeat rule. Only the first is used.');
+    if (rules.length > 1) warnings.add('Some events repeat in more than one way. Only the first is used.');
     return String(rules[0].getFirstValue()).replace(/UNTIL=(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2}(Z?))?/, (_, y, mo, d, h, mi, z) => {
       const day = `${y}-${mo}-${d}`;
       if (allDay) return `UNTIL=${y}${mo}${d}`;

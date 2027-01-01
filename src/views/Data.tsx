@@ -10,6 +10,7 @@ import { planImport, planTodos } from '../core/calendar/planImport.ts';
 import { put, type Calendar, type Change } from '../core/model/types.ts';
 import { planRestore, writeBackup } from '../core/sync/backup.ts';
 import { newId, systemNow } from '../core/util/clock.ts';
+import { plainly } from '../core/util/words.ts';
 import { cx, fmtDate, plural } from '../lib/format.ts';
 import { todayNow } from '../lib/today.ts';
 import { unzipCalendars } from '../lib/zip.ts';
@@ -50,10 +51,10 @@ export default function Data() {
       try {
         const bytes = new Uint8Array(await f.arrayBuffer());
         const inside = bytes[0] === 0x50 && bytes[1] === 0x4b ? await unzipCalendars(bytes) : [{ name: f.name, text: new TextDecoder().decode(bytes) }];
-        if (!inside.length) bad.push(`${f.name}: there are no calendars in this zip file.`);
+        if (!inside.length) bad.push(`${f.name}: There are no calendars in this zip file.`);
         for (const { name, text } of inside) good.push({ id: newId(), file: name, parsed: parseIcs(text) });
       } catch (e) {
-        bad.push(`${f.name}: ${e instanceof Error ? e.message : 'it could not be read.'}`);
+        bad.push(`${f.name}: ${plainly(e, 'This file could not be read.')}`);
       }
     }
     setLoaded((l) => [...l, ...good]);
@@ -64,7 +65,7 @@ export default function Data() {
   const today = todayNow();
   return (
     <div className="page">
-      <PageHeader title="Calendars and data">Bring calendars in, take your plans out, and keep a backup.</PageHeader>
+      <PageHeader title="Calendars and backup">Import calendars, export your plans and keep a backup.</PageHeader>
 
       <div className="grid items-start gap-3 @4xl/main:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <div className="flex min-w-0 flex-col gap-3">
@@ -91,16 +92,16 @@ export default function Data() {
       </Card>
 
       </div>
-      <Card title="Take your plans out">
+      <Card title="Export and back up">
         <div className="grid gap-3">
           <Action title="Calendar file" body="Your own events, plus tasks that have a day. Opens in Google, Outlook and Apple." button={
             <Button icon={<Download className="size-[18px]" />} onClick={() => {
               const mine = Object.values(items.event).filter((e) => items.calendar[e.calendarId]?.source !== 'import');
-              download(`planner-${today}.ics`, exportIcs(mine, Object.values(items.task).filter((t) => t.status !== 'done' && !t.someday), systemNow()), 'text/calendar');
+              download(`plot-${today}.ics`, exportIcs(mine, Object.values(items.task).filter((t) => t.status !== 'done' && !t.someday), systemNow()), 'text/calendar');
             }}>Export calendar</Button>} />
-          <Action title="Full backup" body="Everything in the planner, in one file that you can restore here." button={
+          <Action title="Full backup" body="Everything in Plot, in one file that you can restore here." button={
             <span className="flex flex-wrap gap-2">
-              <Button icon={<Download className="size-[18px]" />} onClick={() => download(`planner-backup-${today}.json`, writeBackup(items, systemNow()), 'application/json')}>Save a backup</Button>
+              <Button icon={<Download className="size-[18px]" />} onClick={() => download(`plot-backup-${today}.json`, writeBackup(items, systemNow()), 'application/json')}>Save a backup</Button>
               <Restore />
             </span>} />
         </div>
@@ -189,7 +190,7 @@ function Preview({ loaded: { file, parsed }, onClose }: { loaded: Loaded; onClos
           <Group label="Changed" tone="info" rows={plan.changed.map((c) => ({ key: c.after.id, title: c.after.title, hint: c.fields.length ? `New ${c.fields.join(', ')}` : 'Back in the file' }))} />
           <Group label="No longer in the file" tone="warning" note="Kept and marked, so you can decide." rows={plan.missing.map((e) => ({ key: e.id, title: e.title, hint: fmtDate(e.start.slice(0, 10)) }))} />
           <Group label="Could not be read" tone="danger" note="Skipped. Everything else still comes in." rows={rejected.map((r, i) => ({ key: String(i), title: r.title, hint: r.reason }))} />
-          <p className="text-sm text-muted">{plural(plan.unchanged, 'event')} already up to date.{todos.already > 0 && ` ${plural(todos.already, 'to-do')} already here, left as they are.`}{parsed.own > 0 && ` ${plural(parsed.own, 'task')} from this planner skipped.`}</p>
+          <p className="text-sm text-muted">{plural(plan.unchanged, 'event')} already up to date.{todos.already > 0 && ` ${plural(todos.already, 'to-do')} already here, left as they are.`}{parsed.own > 0 && ` ${plural(parsed.own, 'task')} from Plot skipped.`}</p>
         </div>
         {todos.added.length > 0 && <Checkbox checked={withTodos} onChange={setWithTodos} label={`Also add ${plural(todos.added.length, 'to-do')} as tasks`} />}
         {parsed.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}
@@ -220,7 +221,7 @@ function Restore() {
     try {
       setPlan(planRestore(await f.text(), items));
     } catch (e) {
-      toast({ text: e instanceof Error ? e.message : 'This file could not be read.', tone: 'danger' });
+      toast({ text: plainly(e, 'This file could not be read.'), tone: 'danger' });
     }
   };
   return (
@@ -229,10 +230,10 @@ function Restore() {
       <input ref={picker} type="file" accept=".json,application/json" hidden aria-label="Backup file" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ''; }} />
       <Modal
         open={!!plan} onClose={() => setPlan(null)} title="Restore this backup?"
-        footer={<><Button onClick={() => setPlan(null)}>Cancel</Button><Button variant="primary" disabled={!plan?.changes.length} onClick={() => { commit(plan!.changes, `Restored ${plural(plan!.changes.length, 'record')}`); setPlan(null); }}>Restore</Button></>}
+        footer={<><Button onClick={() => setPlan(null)}>Cancel</Button><Button variant="primary" disabled={!plan?.changes.length} onClick={() => { commit(plan!.changes, `Restored ${plural(plan!.changes.length, 'item')}`); setPlan(null); }}>Restore</Button></>}
       >
-        <p>{plan?.changes.length ? `This adds ${plural(plan.added, 'record')} and puts back an earlier version of ${plan.changed.toLocaleString()}. Anything newer that is not in the backup is kept.` : 'Everything in this backup is already here.'}</p>
-        {!!plan?.rejected && <Notice tone="warning" className="mt-3">{plural(plan.rejected, 'damaged record')} will be skipped.</Notice>}
+        <p>{plan?.changes.length ? `This adds ${plural(plan.added, 'item')} and puts back an earlier version of ${plan.changed.toLocaleString()}. Anything newer that is not in the backup is kept.` : 'Everything in this backup is already here.'}</p>
+        {!!plan?.rejected && <Notice tone="warning" className="mt-3">{plural(plan.rejected, 'damaged item')} will be skipped.</Notice>}
       </Modal>
     </>
   );

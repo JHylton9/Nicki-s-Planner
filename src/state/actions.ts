@@ -4,7 +4,7 @@ import { addDays } from '../core/dates/dates.ts';
 import { del, put, type Area, type Calendar, type CalendarEvent, type Change, type Project, type Task } from '../core/model/types.ts';
 import { completeTask, descendants, proposeShift } from '../core/plan/tasks.ts';
 import { newId, systemNow } from '../core/util/clock.ts';
-import { plural } from '../lib/format.ts';
+import { fmtDate, fmtDay, plural } from '../lib/format.ts';
 import { todayNow } from '../lib/today.ts';
 import { commit, items } from './planner.ts';
 import { select, setUi, useUi } from './ui.ts';
@@ -51,7 +51,7 @@ export function applyShift() {
 export function toggleTask(t: Task) {
   if (t.status === 'done') return void commit([put('task', { ...t, status: 'todo', doneAt: null })]);
   const saved = completeTask(t, todayNow(), systemNow(), newId());
-  commit(saved.map((x) => put('task', x)), saved.length > 1 ? `Done. Next one is ${saved[0].when ?? saved[0].due}` : `Done: ${t.title}`);
+  commit(saved.map((x) => put('task', x)), saved.length > 1 ? `Done. Next one: ${fmtDay((saved[0].when ?? saved[0].due)!, todayNow())}` : `Done: ${t.title}`);
 }
 
 export function setTaskStatus(t: Task, status: Task['status']) {
@@ -114,7 +114,7 @@ export function removeCalendar(c: Calendar) {
   const events = Object.values(items().event).filter((e) => e.calendarId === c.id);
   setUi({
     confirm: {
-      title: `Delete "${c.name}"?`, body: `This removes the calendar and its ${plural(events.length, 'event')} from this planner. The original calendar is not touched.`, action: 'Delete calendar',
+      title: `Delete "${c.name}"?`, body: `This removes the calendar and its ${plural(events.length, 'event')} from Plot. The original calendar is not touched.`, action: 'Delete calendar',
       run: () => commit([del('calendar', c.id), ...events.map((e) => del('event', e.id))], `Deleted "${c.name}"`),
     },
   });
@@ -138,7 +138,7 @@ export function addEvent(over: Pick<CalendarEvent, 'title' | 'start' | 'end' | '
 
 export function removeEvent(e: CalendarEvent, at?: string) {
   select(null);
-  if (at && e.rrule) commit([put('event', { ...e, exdates: [...e.exdates, at] })], `Skipped "${e.title}" on ${at.slice(0, 10)}`);
+  if (at && e.rrule) commit([put('event', { ...e, exdates: [...e.exdates, at] })], `Skipped "${e.title}" on ${fmtDate(at.slice(0, 10))}`);
   else commit([del('event', e.id)], `Deleted "${e.title}"`);
 }
 

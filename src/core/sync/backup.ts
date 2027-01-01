@@ -1,5 +1,6 @@
 import { checkChange, KINDS, SCHEMA_VERSION, type Change, type Items } from '../model/types.ts';
 import { same } from '../util/same.ts';
+import { PlainError } from '../util/words.ts';
 
 const APP = 'nickis-planner';
 
@@ -13,8 +14,8 @@ export function planRestore(text: string, current: Items): { changes: Change[]; 
   } catch {
     // Handled with every other kind of wrong file below.
   }
-  if (file?.app !== APP || typeof file.items !== 'object' || !file.items) throw new Error('This is not a backup from this planner.');
-  if (Number(file.schema) > SCHEMA_VERSION) throw new Error('This backup was made by a newer version of the planner. Reload the page, then try again.');
+  if (file?.app !== APP || typeof file.items !== 'object' || !file.items) throw new PlainError('This is not a Plot backup.');
+  if (Number(file.schema) > SCHEMA_VERSION) throw new PlainError('This backup was made by a newer version of Plot. Reload the page, then try again.');
   const out = { changes: [] as Change[], added: 0, changed: 0, rejected: 0 };
   for (const kind of KINDS) {
     for (const [id, data] of Object.entries(file.items[kind] ?? {})) {

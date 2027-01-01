@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { checkChange, type Change } from '../core/model/types.ts';
 import { applyLocal, applyPull, applyPushResults, emptySync, inverse, keyOf, nextBatch, type SyncState } from '../core/sync/sync.ts';
+import { inWords } from '../core/util/words.ts';
 import { errorCode, pull, push, watchConnection, watchHead, type Head, type User } from '../data/api.ts';
 import { clearCache, loadCache, noteEdits, saveCache } from '../data/cache.ts';
 import { forgetProfile } from './profile.ts';
@@ -175,7 +176,7 @@ export function commit(changes: Change[], label?: string): boolean {
   if (!changes.length) return true;
   const problem = changes.map(checkChange).find(Boolean);
   if (problem) {
-    toast({ text: `Not saved: ${problem}.`, tone: 'danger' });
+    toast({ text: `Not saved. ${inWords(problem)}`, tone: 'danger' });
     return false;
   }
   const entry = { changes: inverse(get().sync, changes), label: label ?? '' };

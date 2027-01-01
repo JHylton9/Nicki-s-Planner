@@ -12,10 +12,11 @@ import { Shell } from './Shell.tsx';
 import { Cover, Welcome } from './Welcome.tsx';
 
 export function App() {
+  // A copy built without a database address, such as a test copy. README, Hosting, has the setup.
   if (!convex) {
     return (
       <Cover>
-        <Notice tone="warning" title="Setup is not finished">This copy of the planner is not connected to a database. The README explains how to connect one.</Notice>
+        <Notice tone="warning" title="Plot is not available here">Please open it from its usual address.</Notice>
       </Cover>
     );
   }

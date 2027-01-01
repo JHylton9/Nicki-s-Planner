@@ -53,17 +53,17 @@ const MESSAGES: Record<string, string> = {
   PASSWORD_HAS_SURROUNDING_WHITESPACE: 'Remove the space at the start or end of the password.',
   PASSWORD_TOO_COMMON: 'That password is one of the first anyone would guess. Choose another.',
   INVALID_CODE: 'That username and recovery code do not match. A code works only once.',
-  signups_closed: 'New accounts are closed. Ask Plot’s owner.',
+  signups_closed: 'Plot is not taking new accounts right now.',
   ACCESS_DENIED: 'Sign-in was cancelled. Nothing has changed.',
   EXPIRED: 'That took too long. Please try again.',
-  already_used: 'That account already opens a different planner here. Sign in with it to see which one.',
+  already_used: 'That account is already connected to another Plot account. Sign in with it to see which one.',
   only_way_in: 'This is the only way into your planner. Connect another sign-in first.',
   unreadable: 'That picture could not be opened. Try a JPEG, PNG or WebP.',
   refused: 'That picture could not be used. Try a different one.',
   too_many: `You have ${PHOTO_LIMITS.background.count} photos, which is the most you can keep. Remove one first.`,
-  uploads_closed: 'Adding photos is switched off for now.',
+  uploads_closed: 'Photos cannot be added right now.',
   uploads_busy: 'That is a lot of photos at once. Please try again in an hour.',
-  signups_busy: 'Too many new accounts just now. Please try again in an hour.',
+  signups_busy: 'Plot cannot add new accounts right now. Please try again in an hour.',
 };
 const SIGN_IN = new Set(['USER_NOT_FOUND', 'INVALID_CREDENTIALS', 'PASSWORD_TOO_SHORT', 'PASSWORD_TOO_LONG', 'PASSWORD_HAS_SURROUNDING_WHITESPACE']);
 

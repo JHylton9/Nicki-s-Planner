@@ -34,7 +34,7 @@ describe('reading files', () => {
   test('one broken event does not lose the others', () => {
     const r = parseIcs(cal(ev('SUMMARY:No start'), ev('DTSTART:20270115T140000Z', 'SUMMARY:ok').replace('UID:u1', 'UID:u2')));
     expect(r.events.map((e) => e.uid)).toEqual(['u2']);
-    expect(r.rejected).toEqual([{ title: 'No start', reason: 'It has no start date' }]);
+    expect(r.rejected).toEqual([{ title: 'No start', reason: 'It has no start date.' }]);
   });
   test('the newest revision wins when a file repeats an event', () => {
     const r = parseIcs(cal(ev('SEQUENCE:2', 'DTSTART:20270115T140000Z', 'SUMMARY:new'), ev('SEQUENCE:1', 'DTSTART:20270115T140000Z', 'SUMMARY:old')));

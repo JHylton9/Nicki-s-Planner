@@ -64,6 +64,10 @@ const cutOff = (page: Page, width: number) =>
     }
     return true;
   }).map((e) => (e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 40)), width);
+/** Names of technology, raw values and unformatted dates, in visible words and in labels. */
+const innerWorkings = (page: Page) =>
+  page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('body *')].flatMap((e) => ['aria-label', 'title', 'placeholder', 'alt'].map((a) => e.getAttribute(a) ?? ''))]
+    .flatMap((words) => words.match(/database|server|convex|vercel|deploy|schema|sync|cache|localhost|json|records?\b|undefined|\bnull\b|NaN|\d{4}-\d\d-\d\d/gi) ?? []));
 const ics = (...events: Array<{ uid: string; title: string; start: string; more?: string }>) => ({
   name: 'Family.ics', mimeType: 'text/calendar',
   buffer: Buffer.from(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//T//EN', 'X-WR-CALNAME:Family', ...events.flatMap((e) => ['BEGIN:VEVENT', `UID:${e.uid}`, `DTSTART;VALUE=DATE:${e.start.replaceAll('-', '')}`, `SUMMARY:${e.title}`, ...(e.more ? [e.more] : []), 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n')),
@@ -169,7 +173,7 @@ test('a first task typed in plain words is saved and appears on another device',
 });
 
 test('a calendar file is previewed, saved, and updated in place the next time', async ({ page }) => {
-  await nav(page, 'Calendars and data');
+  await nav(page, 'Calendars and backup');
   await page.getByLabel('Calendar files').setInputFiles(ics({ uid: 'a', title: 'School play', start: day(0) }, { uid: 'b', title: 'Bin day', start: day(0), more: 'RRULE:FREQ=DAILY' }, { uid: 'c', title: 'Old plan', start: day(2) }));
   await expect(page.getByText('3New')).toBeVisible();
   await page.getByRole('button', { name: 'Save 3 changes' }).click();
@@ -190,7 +194,7 @@ test('a calendar file is previewed, saved, and updated in place the next time', 
 });
 
 test('a file that is not a calendar is explained and nothing is saved', async ({ page }) => {
-  await nav(page, 'Calendars and data');
+  await nav(page, 'Calendars and backup');
   await page.getByLabel('Calendar files').setInputFiles({ name: 'photo.ics', mimeType: 'text/calendar', buffer: Buffer.from('hello') });
   await expect(page.getByText('photo.ics: This is not a calendar file (.ics).')).toBeVisible();
   await expect(page.getByText('No calendars yet')).toBeVisible();
@@ -304,13 +308,13 @@ test('an event can be made, repeated and given a task to prepare', async ({ page
 
 test('a backup restores a deleted task', async ({ page }) => {
   await add(page, 'Keep me today');
-  await nav(page, 'Calendars and data');
+  await nav(page, 'Calendars and backup');
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);
   await nav(page, 'Today');
   await row(page, 'Keep me').getByRole('button').click();
   await page.getByRole('button', { name: 'Delete task' }).click();
   await expect(page.getByLabel('Title')).toHaveCount(0);
-  await nav(page, 'Calendars and data');
+  await nav(page, 'Calendars and backup');
   await page.getByLabel('Backup file').setInputFiles(await file.path());
   await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
   await nav(page, 'Today');
@@ -420,6 +424,7 @@ for (const size of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'phon
       await expect(page.getByText(/Loading/)).toHaveCount(0);
       await page.screenshot({ path: `test-results/shots/${size.name}-${name}.png` });
       expect(await cutOff(page, size.width), `${name} is cut off at the side`).toEqual([]);
+      expect(await innerWorkings(page), `${name} shows its inner workings`).toEqual([]);
     }
     await page.goto('/');
     await page.getByRole('button', { name: 'Use dark theme' }).click();

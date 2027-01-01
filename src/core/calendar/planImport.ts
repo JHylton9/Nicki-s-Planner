@@ -1,4 +1,5 @@
 import { checkChange, put, type CalendarEvent, type Task } from '../model/types.ts';
+import { inWords } from '../util/words.ts';
 import type { ParsedEvent, ParsedTodo, Rejected } from './parse.ts';
 
 const FIELDS = {
@@ -31,7 +32,7 @@ export function planImport(existing: CalendarEvent[], calendarId: string, parsed
     const after: CalendarEvent = { ...(before ?? { id: `${calendarId}~${p.uid}`, calendarId, projectId: null }), ...p, missing: false };
     const problem = checkChange(put('event', after));
     if (problem) {
-      plan.rejected.push({ title: p.title.slice(0, 200), reason: problem });
+      plan.rejected.push({ title: p.title.slice(0, 200), reason: inWords(problem) });
       continue;
     }
     if (!before) {
@@ -66,7 +67,7 @@ export function planTodos(existing: Record<string, Task>, todos: ParsedTodo[], a
       someday: false, when: t.when, at: t.at, durationMin: null, due: t.due, blockedBy: [], eventIds: [], repeat: null, order: now + i, createdAt: created,
     };
     const problem = checkChange(put('task', task));
-    if (problem) rejected.push({ title: t.title.slice(0, 200), reason: problem });
+    if (problem) rejected.push({ title: t.title.slice(0, 200), reason: inWords(problem) });
     else added.push(task);
   }
   return { added, already, rejected };
