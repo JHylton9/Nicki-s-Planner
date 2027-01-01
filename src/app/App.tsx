@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary.tsx';
 import { Notice, Spinner } from '../components/ui.tsx';
 import { api, convex } from '../data/api.ts';
 import { sessionEnded, startSync, usePlanner, watchNetwork } from '../state/planner.ts';
+import { followProfile } from '../state/profile.ts';
 import { useUi } from '../state/ui.ts';
 import { Shell } from './Shell.tsx';
 import { Cover, Welcome } from './Welcome.tsx';
@@ -33,7 +34,10 @@ function Session() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   useEffect(watchNetwork, []);
   useEffect(() => {
-    if (isAuthenticated) return startSync();
+    if (isAuthenticated) {
+      const stops = [startSync(), followProfile()];
+      return () => stops.forEach((stop) => stop());
+    }
     if (!isLoading) sessionEnded();
   }, [isLoading, isAuthenticated]);
   return null;
@@ -43,7 +47,7 @@ function Screen() {
   const status = usePlanner((s) => s.status);
   const welcome = useUi((s) => s.welcome);
   if (welcome || status === 'signedOut' || status === 'unreachable') return <Welcome />;
-  if (status === 'loading') return <Spinner className="p-6" label="Opening your planner…" />;
+  if (status === 'loading') return <Spinner className="p-6" label="Opening Plot…" />;
   return (
     <BrowserRouter>
       <Shell />

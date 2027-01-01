@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type InputHTMLAttributes } from 'react';
 import { DEFAULT_MIN_PASSWORD_LENGTH } from '@convex-dev/auth/methods/username-password';
+import { PHOTO_LIMITS } from '../core/model/photos.ts';
 import { errorCode } from '../data/api.ts';
 import { cx } from '../lib/format.ts';
 import { toast } from '../state/ui.ts';
@@ -24,8 +25,8 @@ export function PasswordField({ label, fresh, className, ...rest }: Omit<InputHT
 export function RecoveryCode({ code, name }: { code: string; name: string }) {
   const save = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`Nicki's Planner recovery code\n\nUsername: ${name}\nCode: ${code}\n\nUse it once, on the sign-in screen under "Forgot your password?".\nKeep it somewhere private.\n`], { type: 'text/plain' }));
-    a.download = 'planner-recovery-code.txt';
+    a.href = URL.createObjectURL(new Blob([`Plot recovery code\n\nUsername: ${name}\nCode: ${code}\n\nUse it once, on the sign-in screen under "Forgot your password?".\nKeep it somewhere private.\n`], { type: 'text/plain' }));
+    a.download = 'plot-recovery-code.txt';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   };
@@ -52,7 +53,16 @@ const MESSAGES: Record<string, string> = {
   PASSWORD_HAS_SURROUNDING_WHITESPACE: 'Remove the space at the start or end of the password.',
   PASSWORD_TOO_COMMON: 'That password is one of the first anyone would guess. Choose another.',
   INVALID_CODE: 'That username and recovery code do not match. A code works only once.',
-  signups_closed: 'New accounts are closed. Ask the planner’s owner.',
+  signups_closed: 'New accounts are closed. Ask Plot’s owner.',
+  ACCESS_DENIED: 'Sign-in was cancelled. Nothing has changed.',
+  EXPIRED: 'That took too long. Please try again.',
+  already_used: 'That account already opens a different planner here. Sign in with it to see which one.',
+  only_way_in: 'This is the only way into your planner. Connect another sign-in first.',
+  unreadable: 'That picture could not be opened. Try a JPEG, PNG or WebP.',
+  refused: 'That picture could not be used. Try a different one.',
+  too_many: `You have ${PHOTO_LIMITS.background.count} photos, which is the most you can keep. Remove one first.`,
+  uploads_closed: 'Adding photos is switched off for now.',
+  uploads_busy: 'That is a lot of photos at once. Please try again in an hour.',
   signups_busy: 'Too many new accounts just now. Please try again in an hour.',
 };
 const SIGN_IN = new Set(['USER_NOT_FOUND', 'INVALID_CREDENTIALS', 'PASSWORD_TOO_SHORT', 'PASSWORD_TOO_LONG', 'PASSWORD_HAS_SURROUNDING_WHITESPACE']);
@@ -62,5 +72,5 @@ export function explain(e: { error: string; retryAfterMs?: number; cause?: unkno
   if (e.error === 'RATE_LIMITED') return `Too many tries. Wait ${Math.max(1, Math.ceil((e.retryAfterMs ?? 60_000) / 1000))} seconds, then try again.`;
   if (checking === 'sign-in' && SIGN_IN.has(e.error)) return 'That username and password do not match.';
   if (checking === 'password' && e.error === 'INVALID_CREDENTIALS') return 'That is not your current password.';
-  return MESSAGES[e.error] ?? MESSAGES[errorCode(e.cause) ?? ''] ?? 'That did not work. Check your connection and try again.';
+  return MESSAGES[e.error] ?? MESSAGES[errorCode(e.cause) ?? (e.cause instanceof Error ? e.cause.message : '')] ?? 'That did not work. Check your connection and try again.';
 }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- In a browser tab the gaps are a full pixel wide, so the parts stay separate. -->
+  <style>.tab{display:none}@media (max-width:20px){.tab{display:inline}.mark{display:none}}</style>
+  <rect width="32" height="32" rx="7" fill="#000"/>
+  <rect x="6" y="4" width="8" height="24" rx=".6" fill="#f8f1e7"/>
+  <g class="mark"><path d="M15 4h3.5a7.5 7.5 0 0 1 7.48 7H15z" fill="#e2571a"/><path d="M15 12h10.98a7.5 7.5 0 0 1-7.48 7H15z" fill="#f9a65c"/></g>
+  <g class="tab"><path d="M16 4h3a7.1 7.1 0 0 1 7.03 6H16z" fill="#e2571a"/><path d="M16 12h10.03A7.1 7.1 0 0 1 19 18h-3z" fill="#f9a65c"/></g>
+</svg>

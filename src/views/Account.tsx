@@ -3,15 +3,20 @@ import { useMutation } from 'convex/react';
 import { LogOut, Smartphone } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { explain, PasswordField, RecoveryCode } from '../components/AccountFields.tsx';
-import { Button, Card, Checkbox, Modal, Notice, PageHeader } from '../components/ui.tsx';
+import { BackgroundsCard, ProfileCard, SignInsCard } from '../components/ProfileCards.tsx';
+import { Button, Card, Checkbox, Field, Input, Modal, Notice, PageHeader } from '../components/ui.tsx';
 import { api } from '../data/api.ts';
 import { plural } from '../lib/format.ts';
 import { install, isApple, isInstalled, useInstall } from '../lib/install.ts';
 import { forget, signOut, usePlanner } from '../state/planner.ts';
+import { useProfile } from '../state/profile.ts';
 import { setUi, toast } from '../state/ui.ts';
 
 export default function Account() {
   const user = usePlanner((s) => s.user);
+  const profile = useProfile((s) => s.profile);
+  // Someone who came in through Google or Apple has no password to change or recover.
+  const password = profile?.password ?? true;
   const { signOut: endSession } = useAuthActions();
   const [busy, setBusy] = useState(false);
   const leave = async () => {
@@ -28,15 +33,18 @@ export default function Account() {
   };
   return (
     <div className="page">
-      <PageHeader title="Account" actions={<Button icon={<LogOut className="size-[18px]" />} busy={busy} onClick={() => void leave()}>Sign out</Button>}>Signed in as <strong className="font-medium text-foreground">{user?.name}</strong>.</PageHeader>
+      <PageHeader title="Account" actions={<Button icon={<LogOut className="size-[18px]" />} busy={busy} onClick={() => void leave()}>Sign out</Button>}>Signed in as <strong className="font-medium break-words text-foreground">{profile?.name || user?.name}</strong>.</PageHeader>
+      <BackgroundsCard />
       <div className="grid items-start gap-3 @3xl/main:grid-cols-2">
-        <div className="flex flex-col gap-3">
-          <Recovery />
+        <div className="flex min-w-0 flex-col gap-3">
+          <ProfileCard />
+          {password && <Recovery />}
           <OnYourPhone />
         </div>
-        <div className="flex flex-col gap-3">
-          <ChangePassword />
-          <DeleteAccount />
+        <div className="flex min-w-0 flex-col gap-3">
+          <SignInsCard />
+          {password && <ChangePassword />}
+          <DeleteAccount password={password} />
         </div>
       </div>
     </div>
@@ -113,7 +121,7 @@ function OnYourPhone() {
   return (
     <Card title="Keep it on your phone">
       <p className="text-muted">
-        {offer ? 'Install the planner to open it like any other app, even without a connection.'
+        {offer ? 'Install Plot to open it like any other app, even without a connection.'
           : isApple ? 'In Safari, tap Share, then Add to Home Screen. It opens like any other app, even without a connection.'
             : 'On your phone, open this site and choose Add to Home Screen in the browser’s menu. It opens like any other app, even without a connection.'}
       </p>
@@ -122,12 +130,12 @@ function OnYourPhone() {
   );
 }
 
-function DeleteAccount() {
+function DeleteAccount({ password }: { password: boolean }) {
   const { signOut: endSession } = useAuthActions();
   const remove = useMutation(api.account.deleteAccount);
   const [open, setOpen] = useState(false);
   const form = useForm(async (f) => {
-    const r = await remove({ password: String(f.get('password')) });
+    const r = await remove(password ? { password: String(f.get('password')) } : {});
     if (!r.success) return explain(r, 'password');
     await endSession();
     await forget();
@@ -141,7 +149,7 @@ function DeleteAccount() {
         <form id="delete-account" className="flex flex-col gap-4" onSubmit={form.onSubmit}>
           <p>Every area, project, task and calendar in it will be erased.</p>
           {form.problem}
-          <PasswordField name="password" label="Your password" />
+          {password ? <PasswordField name="password" label="Your password" /> : <Field label="Type delete to confirm"><Input required pattern="\s*[Dd][Ee][Ll][Ee][Tt][Ee]\s*" title="Type the word delete" autoComplete="off" autoCapitalize="none" /></Field>}
         </form>
       </Modal>
     </Card>

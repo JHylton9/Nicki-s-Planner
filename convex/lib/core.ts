@@ -18,6 +18,8 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   signUp: { kind: 'token bucket', rate: 20, period: HOUR, capacity: 40 },
   /** Per username, on top of the code itself being too long to guess. */
   recover: { kind: 'token bucket', rate: 1, period: MINUTE, capacity: 5 },
+  /** Per person. */
+  upload: { kind: 'token bucket', rate: 30, period: HOUR, capacity: 30 },
 });
 
 /** The signed-in person, always from the session and never from what the browser sent. */
@@ -30,3 +32,7 @@ export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<Doc<'use
   if (!user) throw new ConvexError({ code: 'signed_out' });
   return user;
 }
+/** Null for someone who only uses Google or Apple. Having one means having a password. */
+export const usernameOf = (ctx: QueryCtx | MutationCtx, userId: string): Promise<string | null> => ctx.runQuery(components.authUsername.public.getUsername, { userId });
+
+export const sha256 = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');

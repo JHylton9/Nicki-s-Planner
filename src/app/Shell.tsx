@@ -2,13 +2,16 @@ import { CloudOff, Moon, Plus, Search, Sun } from 'lucide-react';
 import { Suspense, useEffect, useRef } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AddDialog } from '../components/AddDialog.tsx';
+import { Avatar } from '../components/Avatar.tsx';
 import { DetailPanel } from '../components/DetailPanel.tsx';
 import { Conflicts, ConfirmDialog, ShiftDialog, Toasts } from '../components/Dialogs.tsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx';
+import { Logo } from '../components/Logo.tsx';
 import { Palette } from '../components/Palette.tsx';
 import { Button, IconButton, Notice, Spinner } from '../components/ui.tsx';
 import { cx, plural } from '../lib/format.ts';
 import { useNarrow, useRoomy } from '../lib/useNarrow.ts';
+import { useProfile } from '../state/profile.ts';
 import { refresh, undo, usePlanner } from '../state/planner.ts';
 import { useInboxCount } from '../state/selectors.ts';
 import { setUi, toggleTheme, useUi } from '../state/ui.ts';
@@ -78,7 +81,7 @@ function Bar() {
   return (
     <header className="absolute inset-x-0 top-0 z-50 flex items-center gap-3 px-(--edge) pt-4">
       <nav aria-label="Main" className="glass flex min-w-0 items-center rounded-lg p-1.5">
-        <span className="truncate pr-5 pl-3.5 text-lg font-medium tracking-[-0.03em] max-[1180px]:hidden">Nicki’s Planner</span>
+        <Logo className="pr-5 pl-3 text-2xl max-[1040px]:hidden" />
         {PLAN.map((v) => (
           <NavLink key={v.id} to={v.path} end={v.path === '/'} aria-label={v.label} className={({ isActive }) => cx('flex h-11 items-center rounded-md px-4 font-medium transition-colors', isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-tint')}>
             {v.label}
@@ -105,7 +108,7 @@ function PhoneBars() {
   return (
     <>
       <header className="glass absolute inset-x-3 top-[calc(0.5rem+env(safe-area-inset-top))] z-50 flex h-14 items-center rounded-lg pr-1.5 pl-4">
-        <span className="min-w-0 flex-1 truncate text-lg font-medium tracking-[-0.03em]">Nicki’s Planner</span>
+        <span className="min-w-0 flex-1"><Logo className="text-2xl" /></span>
         <IconButton className="size-11" label="Search" onClick={() => setUi({ palette: true })}><Search /></IconButton>
         <ThemeButton className="size-11" />
         <ManageLinks className="size-11" />
@@ -129,15 +132,18 @@ function PhoneBars() {
   );
 }
 
-const ManageLinks = ({ className }: { className: string }) => (
-  <nav aria-label="Manage" className="flex">
-    {MANAGE.map((v) => (
-      <NavLink key={v.id} to={v.path} aria-label={v.label} title={v.label} className={({ isActive }) => cx('grid place-items-center rounded-md transition-colors', isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-tint', className)}>
-        <v.icon className="size-[18px]" aria-hidden />
-      </NavLink>
-    ))}
-  </nav>
-);
+const ManageLinks = ({ className }: { className: string }) => {
+  const photo = useProfile((s) => !!s.profile?.avatar);
+  return (
+    <nav aria-label="Manage" className="flex">
+      {MANAGE.map((v) => (
+        <NavLink key={v.id} to={v.path} aria-label={v.label} title={v.label} className={({ isActive }) => cx('grid place-items-center rounded-md transition-colors', isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-tint', className)}>
+          {v.id === 'account' && photo ? <Avatar className="size-7" /> : <v.icon className="size-[18px]" aria-hidden />}
+        </NavLink>
+      ))}
+    </nav>
+  );
+};
 
 function ThemeButton({ className }: { className: string }) {
   const theme = useUi((s) => s.theme);

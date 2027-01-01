@@ -10,7 +10,10 @@
 
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
+import type * as connect from "../connect.js";
+import type * as crons from "../crons.js";
 import type * as lib_core from "../lib/core.js";
+import type * as profile from "../profile.js";
 import type * as sync from "../sync.js";
 import type * as users from "../users.js";
 
@@ -23,7 +26,10 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
+  connect: typeof connect;
+  crons: typeof crons;
   "lib/core": typeof lib_core;
+  profile: typeof profile;
   sync: typeof sync;
   users: typeof users;
 }>;
@@ -58,5 +64,7 @@ export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
   authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
   authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+  authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
+  authApple: import("@convex-dev/auth/components/apple/_generated/component.js").ComponentApi<"authApple">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

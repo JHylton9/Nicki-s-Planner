@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#231f1c"/><path d="M0 21c6-5 11-1 17-4s9-7 15-6v12a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9z" fill="#f2552c"/><circle cx="10.5" cy="10.5" r="3.5" fill="#f5eadd"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- No background: the stem is dark on light tabs and cream on dark ones. At tab size the gaps are a full pixel wide. -->
+  <style>.stem{fill:#150d09}@media (prefers-color-scheme:dark){.stem{fill:#f8f1e7}}.tab{display:none}@media (max-width:20px){.tab{display:inline}.mark{display:none}}</style>
+  <g class="mark" transform="translate(4.15 2) scale(.7)"><rect class="stem" width="12.8" height="40" rx="1"/><path d="M14.7 0h6.5a12.7 12.7 0 0 1 12.67 11.8H14.7z" fill="#e2571a"/><path d="M14.7 13.6h19.17A12.7 12.7 0 0 1 21.2 25.4h-6.5z" fill="#f9a65c"/></g>
+  <g class="tab"><rect class="stem" x="4" y="2" width="8" height="28"/><path d="M14 2h5a9 9 0 0 1 8.94 8H14z" fill="#e2571a"/><path d="M14 12h13.94A9 9 0 0 1 19 20h-5z" fill="#f9a65c"/></g>
+</svg>

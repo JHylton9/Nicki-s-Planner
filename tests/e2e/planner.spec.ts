@@ -52,6 +52,18 @@ const secondDevice = async (browser: Browser, who: string) => {
   await expect(page.getByRole('navigation').first()).toBeVisible();
   return page;
 };
+/** Words and controls past the edge of the screen. The page hides its own overflow, so its scroll width would not show them. */
+const cutOff = (page: Page, width: number) =>
+  page.evaluate((w) => [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => {
+    const r = e.getBoundingClientRect();
+    const own = e.matches('button,a,input,select,textarea') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+    if (!own || r.width < 2 || (r.right <= w + 1 && r.left >= -1) || !e.checkVisibility({ visibilityProperty: true })) return false;
+    for (let p: HTMLElement | null = e; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/auto|scroll/.test(s.overflowX) || s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none') return false;
+    }
+    return true;
+  }).map((e) => (e.ariaLabel ?? e.textContent ?? '').trim().slice(0, 40)), width);
 const ics = (...events: Array<{ uid: string; title: string; start: string; more?: string }>) => ({
   name: 'Family.ics', mimeType: 'text/calendar',
   buffer: Buffer.from(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//T//EN', 'X-WR-CALNAME:Family', ...events.flatMap((e) => ['BEGIN:VEVENT', `UID:${e.uid}`, `DTSTART;VALUE=DATE:${e.start.replaceAll('-', '')}`, `SUMMARY:${e.title}`, ...(e.more ? [e.more] : []), 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n')),
@@ -79,7 +91,7 @@ test('a new account gets a recovery code, which brings it back when the password
   await other.getByRole('button', { name: 'I have saved it' }).click();
   await expect(row(other, 'Keep me')).toBeVisible();
   // The device that was already signed in is signed out at once.
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('a weak password or a taken name is explained and no account is made', async ({ page, browser, who }) => {
@@ -114,8 +126,8 @@ test('the password can be changed and the account deleted', async ({ page, brows
   await expect(page.getByRole('alert')).toContainText('not your current password');
   await page.getByLabel('Your password', { exact: true }).last().fill('a different long one');
   await page.getByRole('button', { name: 'Delete everything' }).click();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /planner.user|JWT|Refresh/.test(k)))).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /planner.user|planner.profile|JWT|Refresh/.test(k)))).toEqual([]);
   const again = await (await browser.newContext()).newPage();
   await again.goto('/');
   await signIn(again, who, 'a different long one');
@@ -132,6 +144,7 @@ test('the planner opens and works with no connection at all', async ({ page, con
   await page.reload();
   await expect(row(page, 'Saved earlier')).toBeVisible();
   await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+  await expect.poll(() => page.locator('.artwork-picture img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await add(page, 'Written underground today');
   await page.reload();
   await expect(row(page, 'Written underground')).toBeVisible();
@@ -304,6 +317,82 @@ test('a backup restores a deleted task', async ({ page }) => {
   await expect(row(page, 'Keep me')).toBeVisible();
 });
 
+const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGPQqoqS8spigFAAGMYDmbZk7rkAAAAASUVORK5CYII=', 'base64');
+const picture = (name = 'mine.png') => ({ name, mimeType: 'image/png', buffer: PICTURE });
+const shown = (page: Page) => page.locator('[data-background]').first().getAttribute('data-background');
+
+test('the background changes every day, and one can be kept', async ({ page, browser, who }) => {
+  const seen: Array<string | null> = [];
+  for (const d of [0, 1, 2]) {
+    await page.clock.setFixedTime(new Date(Date.now() + d * 86_400_000));
+    await page.goto('/');
+    seen.push(await shown(page));
+  }
+  expect(new Set(seen).size).toBe(3);
+  await page.getByRole('link', { name: /Change background/ }).click();
+  await page.getByRole('button', { name: 'Low tide' }).click();
+  await expect(page.getByRole('button', { name: 'Low tide' })).toHaveAttribute('aria-pressed', 'true');
+  const other = await secondDevice(browser, who);
+  await expect.poll(() => shown(other)).toBe('low-tide');
+});
+
+test('own photos can be used as the background and the profile picture, then removed', async ({ page, browser, who }) => {
+  await nav(page, 'Account');
+  await page.getByTestId('background-file').setInputFiles(picture());
+  await expect(page.getByRole('button', { name: 'My photo 1', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('avatar-file').setInputFiles(picture());
+  await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
+  await page.getByLabel('Name', { exact: true }).fill('Nicki Hill');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Signed in as Nicki Hill')).toBeVisible();
+
+  const other = await secondDevice(browser, who);
+  await expect.poll(() => shown(other)).toBe('photo');
+  // It has to arrive and be allowed by the site's security headers, not only be asked for.
+  await expect.poll(() => other.locator('.artwork-picture img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => other.getByRole('link', { name: 'Account' }).locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Remove My photo 1' }).click();
+  await page.getByRole('button', { name: 'Remove photo' }).click();
+  await expect(page.getByRole('button', { name: 'New every day' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => shown(other)).not.toBe('photo');
+});
+
+test('a file that is not a picture is explained and changes nothing', async ({ page }) => {
+  await nav(page, 'Account');
+  await page.getByTestId('background-file').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await expect(page.getByText('That picture could not be opened')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New every day' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Google sign-in reaches Google with the right return address, and cancelling is explained', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.route('https://accounts.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'Google' }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.waitForURL('https://accounts.google.com/**');
+  const asked = new URL(page.url()).searchParams;
+  expect(asked.get('client_id')).toBe('test-id');
+  const back = new URL(asked.get('redirect_uri')!);
+  expect(back.pathname).toBe('/oauth/google/callback');
+  back.search = new URLSearchParams({ error: 'access_denied', state: asked.get('state')! }).toString();
+  await page.goto(back.href);
+  await expect(page.getByRole('alert')).toContainText('cancelled');
+  expect(new URL(page.url()).host).toBe('127.0.0.1:4173');
+  await expect(page.getByRole('button', { name: 'Continue with Apple' })).toHaveCount(0);
+});
+
+test('Google can be connected from the account page', async ({ page }) => {
+  await page.route('https://accounts.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'Google' }));
+  await nav(page, 'Account');
+  await page.getByRole('button', { name: 'Connect Google' }).click();
+  await page.waitForURL('https://accounts.google.com/**');
+  const asked = new URL(page.url()).searchParams;
+  await page.goto(`${asked.get('redirect_uri')}?${new URLSearchParams({ error: 'access_denied', state: asked.get('state')! })}`);
+  await expect(page.getByText('Sign-in was cancelled')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
+});
+
 for (const size of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'phone', width: 390, height: 844 }]) {
   test(`every screen fits and looks right on a ${size.name}`, async ({ page }) => {
     await page.getByRole('button', { name: 'Add five to start' }).click();
@@ -330,7 +419,7 @@ for (const size of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'phon
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await expect(page.getByText(/Loading/)).toHaveCount(0);
       await page.screenshot({ path: `test-results/shots/${size.name}-${name}.png` });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} scrolls sideways`).toBeLessThanOrEqual(0);
+      expect(await cutOff(page, size.width), `${name} is cut off at the side`).toEqual([]);
     }
     await page.goto('/');
     await page.getByRole('button', { name: 'Use dark theme' }).click();

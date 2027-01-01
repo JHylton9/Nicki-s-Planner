@@ -3,6 +3,7 @@ import { checkChange, type Change } from '../core/model/types.ts';
 import { applyLocal, applyPull, applyPushResults, emptySync, inverse, keyOf, nextBatch, type SyncState } from '../core/sync/sync.ts';
 import { errorCode, pull, push, watchConnection, watchHead, type Head, type User } from '../data/api.ts';
 import { clearCache, loadCache, noteEdits, saveCache } from '../data/cache.ts';
+import { forgetProfile } from './profile.ts';
 import { toast } from './ui.ts';
 
 interface PlannerStore {
@@ -84,7 +85,10 @@ export function startSync(): () => void {
   };
 }
 /** The session is over. This device's copy stays, so unsent edits survive until the same person returns. */
-export const sessionEnded = () => set({ status: 'signedOut' });
+export const sessionEnded = () => {
+  forgetProfile();
+  set({ status: 'signedOut' });
+};
 
 let running: Promise<void> | null = null;
 let again = false;
@@ -216,6 +220,7 @@ export async function forget() {
   const { user } = get();
   head = null;
   localStorage.removeItem(USER_KEY);
+  forgetProfile();
   undoStack.length = 0;
   // Whoever signs in next starts at Today, not on the page this person left.
   history.replaceState(null, '', '/');

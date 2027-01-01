@@ -1,6 +1,7 @@
-import { ArrowUpRight, CalendarPlus, Plus } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, Image, Plus } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { Artwork, nameOf, useBackground } from '../components/Artwork.tsx';
 import { Dot, TaskRow } from '../components/bits.tsx';
 import { Filters } from '../components/Filters.tsx';
 import { Button, Card, EmptyState, InfoTip } from '../components/ui.tsx';
@@ -77,16 +78,24 @@ export default function Today() {
   );
 }
 
-/** The artwork that opens Today and the first-run screen. */
-const Hero = ({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) => (
-  <header className="artwork on-art -mx-(--edge) -mt-(--bar) flex min-h-[22rem] flex-col justify-between gap-8 rounded-b-[2.25rem] px-(--edge) pt-[calc(var(--bar)+1rem)] pb-5 sm:pb-7 @3xl/main:min-h-[24rem] @3xl/main:flex-row @3xl/main:items-end">
-    <div className="flex flex-1 flex-col justify-between gap-6 self-stretch">
-      <p className="text-lg">{subtitle}</p>
-      <h1 className="display">{title}</h1>
-    </div>
-    {children}
-  </header>
-);
+/** The picture that opens Today and the first-run screen. */
+function Hero({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
+  const background = useBackground();
+  return (
+    <Artwork as="header" show={background} className="-mx-(--edge) -mt-(--bar) flex min-h-[22rem] flex-col justify-between gap-8 rounded-b-[2.25rem] px-(--edge) pt-[calc(var(--bar)+1rem)] pb-5 sm:pb-7 @3xl/main:min-h-[24rem] @3xl/main:flex-row @3xl/main:items-end">
+      <div className="flex flex-1 flex-col justify-between gap-6 self-stretch">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="text-lg">{subtitle}</p>
+          <Link to="/account" aria-label={`Change background (now ${nameOf(background)})`} className="-mr-3 inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-tint pointer-coarse:h-11 @3xl/main:mr-auto">
+            <Image className="size-4" aria-hidden />{nameOf(background)}
+          </Link>
+        </div>
+        <h1 className="display">{title}</h1>
+      </div>
+      {children}
+    </Artwork>
+  );
+}
 
 function UpNext({ next }: { next: ReturnType<typeof nextUp> }) {
   if (!next) {

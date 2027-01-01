@@ -4,11 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
-/** Writes /sw.js with the exact files of this build, so a new build means a new offline copy. */
+/** Writes /sw.js with the exact files of this build, so a new build means a new offline copy. Full-size backgrounds are kept only once seen. */
 const serviceWorker = (): Plugin => ({
   name: 'planner-service-worker', apply: 'build', enforce: 'post',
   generateBundle(_, bundle) {
-    const files = ['/', ...readdirSync('public').map((f) => `/${f}`), ...Object.keys(bundle).filter((f) => f !== 'index.html').map((f) => `/${f}`)].sort();
+    const files = ['/', ...readdirSync('public').map((f) => `/${f}`), ...Object.keys(bundle).filter((f) => f !== 'index.html' && !/\.(large|medium)-[^/]+$/.test(f)).map((f) => `/${f}`)].sort();
     const hash = createHash('sha256').update(files.join());
     for (const f of readdirSync('public')) hash.update(readFileSync(`public/${f}`));
     hash.update(readFileSync('index.html'));
@@ -25,7 +25,7 @@ const siteHeaders = (backend: string | undefined): Plugin => ({
     server.middlewares.use((_req, res, next) => {
       for (const { key, value } of headers) {
         if (key === 'Strict-Transport-Security') continue;
-        res.setHeader(key, backend ? value.replace(/connect-src [^;]+/, `connect-src 'self' ${backend} ${backend.replace('http', 'ws')}`) : value);
+        res.setHeader(key, backend ? value.replace(/https:\/\/[\w-]+\.convex\.cloud/g, backend).replace(/wss:\/\/[\w-]+\.convex\.cloud/g, backend.replace('http', 'ws')) : value);
       }
       next();
     });

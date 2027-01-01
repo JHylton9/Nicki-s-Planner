@@ -2,9 +2,8 @@ import { ConvexError, v } from 'convex/values';
 import { checkChange, type Change } from '../src/core/model/types.ts';
 import { MAX_BATCH, type PushResult, type Row } from '../src/core/sync/sync.ts';
 import { byteSize, same } from '../src/core/util/same.ts';
-import { components } from './_generated/api.js';
 import { mutation, query } from './_generated/server.js';
-import { findUser, requireUser } from './lib/core.ts';
+import { findUser, requireUser, usernameOf } from './lib/core.ts';
 
 /** About 60,000 tasks. The free plan's whole database is ten times this. */
 const MAX_ACCOUNT_BYTES = 50_000_000;
@@ -16,8 +15,9 @@ export const head = query({
   handler: async (ctx) => {
     const user = await findUser(ctx);
     if (!user) return null;
-    const name = await ctx.runQuery(components.authUsername.public.getUsername, { userId: user._id });
-    return { rev: user.rev, user: { id: user._id as string, name: name ?? '' }, recovery: !!user.recovery };
+    const username = await usernameOf(ctx, user._id);
+    // Without a password there is nothing to recover.
+    return { rev: user.rev, user: { id: user._id as string, name: username ?? user.name ?? '' }, recovery: !!user.recovery || !username };
   },
 });
 

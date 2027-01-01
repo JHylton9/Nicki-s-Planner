@@ -1,4 +1,4 @@
-# Nicki's Planner
+# Plot
 
 A light planner for projects and everyday life. Tasks, projects, events and imported calendars sit in one place and link to each other. It is a React, TypeScript and Tailwind website on Vercel, with Convex for accounts and storage.
 
@@ -25,7 +25,12 @@ Some behaviour worth knowing:
 
 - Choose a username and a password of at least 10 characters. No email is needed.
 - You get a **recovery code** when you sign up. It is the only way to reset a forgotten password yourself, so keep it somewhere private. It works once, then you get a new one.
-- The Account screen has sign out, change password, new recovery code and delete account.
+- **Google and Apple** can be used as well, once the owner has set them up ([below](#google-and-apple-sign-in)). Someone with a password can connect them from the Account screen and then use either.
+- The Account screen also has your name and photo, backgrounds, sign out, change password, new recovery code and delete account.
+
+### Backgrounds
+
+The sign-in screen and Today show a new picture every day. Nothing needs setting up. On the Account screen, each person can keep one picture, or add up to 12 photos of their own and see a different one each day.
 
 ### On your phone
 
@@ -77,14 +82,37 @@ To set up a new copy:
 
 1. Create a project in the [Convex dashboard](https://dashboard.convex.dev) and copy a production deploy key from its settings.
 2. Import the repository in Vercel. Add the key as `CONVEX_DEPLOY_KEY`, for **Production only**.
-3. In [vercel.json](vercel.json), change both `joyous-mule-986` addresses to your own Convex address. The browser blocks any other database.
+3. In [vercel.json](vercel.json), change every `joyous-mule-986` address to your own Convex address. The browser blocks any other database.
 4. Deploy.
+
+### Google and Apple sign-in
+
+Each button appears by itself once its keys are set in the Convex dashboard (production deployment, Settings, Environment Variables) **and the site has been deployed again**.
+
+**Google** (free, about 10 minutes):
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview), create a project and fill in the consent screen. Choose External.
+2. Create a client of type **Web application**. Under Authorized redirect URIs, add `https://joyous-mule-986.convex.site/oauth/google/callback`.
+3. Set `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` in Convex.
+4. Publish the app in the Google console. Only name and email are asked for, so Google does not require a review. Showing your own name and logo on Google's screen does need one.
+
+**Apple** (needs a paid Apple Developer membership):
+
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources), create an App ID with Sign in with Apple turned on, then a **Services ID** linked to it.
+2. In the Services ID, set the domain to `joyous-mule-986.convex.site` and the return URL to `https://joyous-mule-986.convex.site/oauth/apple/callback`.
+3. Create a key for Sign in with Apple and download the `.p8` file. Apple lets you download it once.
+4. Set `AUTH_APPLE_CLIENT_ID` (the Services ID), `AUTH_APPLE_TEAM_ID`, `AUTH_APPLE_KEY_ID` and `AUTH_APPLE_PRIVATE_KEY` (everything in the `.p8` file) in Convex.
+
+If you move to your own web address, also set `SITE_ORIGINS` to it (for example `https://plot.example`) and deploy again.
 
 ### Looking after it
 
 | To do this | Do this |
 | --- | --- |
 | Stop new accounts | In the Convex dashboard, add the environment variable `SIGNUPS` with the value `closed`. Existing people are not affected |
+| Stop photo uploads | Add `UPLOADS` with the value `closed`. Photos already added stay |
+| Change how many or how large photos can be | Edit [src/core/model/photos.ts](src/core/model/photos.ts). The server enforces it |
+| Add a background | Follow the note at the top of [src/config/backgrounds.ts](src/config/backgrounds.ts) |
 | Help someone who lost their password and code | In the Convex dashboard, run `account:issueRecoveryCode` with `{"username": "their name"}`, and give them the code privately |
 | Back up everything | `npx convex export --prod --path backup.zip` |
 | Replace the deploy key | Make a new one in Convex, update it in Vercel, then delete the old one |
@@ -96,4 +124,6 @@ To set up a new copy:
 - No live calendar sync and no reminders. Imports are by file.
 - Changing a repeating event applies to one date or to all of them. There is no "this and later".
 - Each account can hold 50 MB, roughly 60,000 tasks. Convex's free plan holds 0.5 GB in total.
+- Photos are stored separately: up to about 30 MB each person. The free plan holds 1 GB of files and sends 1 GB a month, so about 30 people could fill it.
+- Someone who signs up with Google or Apple cannot add a password later. They can connect the other one as a second way in.
 - At most about 20 new accounts an hour, to stop misuse.

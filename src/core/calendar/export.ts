@@ -61,7 +61,7 @@ function zone(tz: string, from: number, to: number): string[] {
  */
 export function exportIcs(events: CalendarEvent[], tasks: Task[], now: number): string {
   const stamp = `DTSTAMP:${utc(now)}`;
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', "PRODID:-//Nicki's Planner//EN", 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', "PRODID:-//Plot//EN", 'CALSCALE:GREGORIAN'];
 
   const firstUse = new Map<string, number>();
   for (const e of events) {

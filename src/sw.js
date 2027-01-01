@@ -15,8 +15,18 @@ self.addEventListener('fetch', (e) => {
   // Pages come from the network so a new version shows at once; a slow or missing connection falls back to the copy.
   if (request.mode === 'navigate') e.respondWith(newest(request));
   // The files are the same for everyone, but some servers say they vary by origin, which would hide the copy.
-  else e.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit ?? fetch(request)));
+  else e.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit ?? (request.url.includes('/assets/') ? keep(e) : fetch(request))));
 });
+
+/** Full-size backgrounds are not fetched ahead of time, but one that has been seen stays. */
+async function keep(e) {
+  const answer = await fetch(e.request);
+  if (answer.ok) {
+    const copy = answer.clone();
+    e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
+  }
+  return answer;
+}
 
 async function newest(request) {
   const copy = await caches.match('/', { ignoreVary: true });

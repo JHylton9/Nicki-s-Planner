@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Nicki's Planner",
-  "short_name": "Planner",
+  "name": "Plot",
+  "short_name": "Plot",
   "description": "A calm planner for projects and everyday life.",
   "start_url": "/",
   "scope": "/",

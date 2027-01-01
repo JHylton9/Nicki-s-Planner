@@ -38,6 +38,9 @@
   --danger: oklch(50% 0.19 30);
   --info: oklch(47% 0.13 255);
   --hot: oklch(68% 0.205 35);
+  /* Only for the logo (components/Logo.tsx). */
+  --brand: #e2571a;
+  --brand-soft: #f08a3c;
   --tint: oklch(23% 0.01 60 / 0.07);
   --tint-strong: oklch(23% 0.01 60 / 0.13);
   --overlay-shadow: 0 30px 80px -20px oklch(23% 0.03 50 / 0.38);
@@ -72,10 +75,11 @@
   --warning: oklch(84% 0.13 88);
   --danger: oklch(74% 0.165 35);
   --info: oklch(78% 0.11 255);
+  --brand-soft: #f9a65c;
   --tint: oklch(94% 0.014 78 / 0.08);
   --tint-strong: oklch(94% 0.014 78 / 0.15);
   --overlay-shadow: 0 30px 80px -20px oklch(0% 0 0 / 0.75);
-  --glass: linear-gradient(170deg, oklch(44% 0.028 48 / 0.56), oklch(25% 0.02 45 / 0.62));
+  --glass: linear-gradient(170deg, oklch(40% 0.028 48 / 0.78), oklch(25% 0.02 45 / 0.8));
   --glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.2), inset 0 0 0 1px oklch(100% 0 0 / 0.07), 0 14px 34px -14px oklch(0% 0 0 / 0.7);
   --glass-solid: oklch(27% 0.016 48);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3eadf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.5 4 4 4-4'/%3E%3C/svg%3E");
@@ -92,6 +96,8 @@
 
 /* Anything placed on a pigment, the hot colour or the artwork takes its colours from here, so shared controls stay readable. */
 .on-pigment {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23231f1c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.5 4 4 4-4'/%3E%3C/svg%3E");
+  color-scheme: light;
   --foreground: oklch(21% 0.02 50);
   --muted: oklch(21% 0.02 50 / 0.8);
   --accent: oklch(21% 0.02 50);
@@ -103,6 +109,9 @@
   color: var(--foreground);
 }
 .on-art {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3eadf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.5 4 4 4-4'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  --brand-soft: #f9a65c;
   --foreground: oklch(96.5% 0.014 78);
   --muted: oklch(96.5% 0.014 78 / 0.82);
   --accent: oklch(96.5% 0.014 78);
@@ -224,7 +233,7 @@ body {
   backdrop-filter: blur(26px) saturate(1.8);
 }
 @utility glass-ink {
-  background: linear-gradient(170deg, oklch(34% 0.03 40 / 0.42), oklch(15% 0.02 40 / 0.56));
+  background: linear-gradient(170deg, oklch(34% 0.03 40 / calc(0.38 + var(--dim, 0) * 0.5)), oklch(15% 0.02 40 / calc(0.52 + var(--dim, 0) * 0.5)));
   box-shadow:
     inset 0 1px 0 oklch(100% 0 0 / 0.28),
     inset 0 0 0 1px oklch(100% 0 0 / 0.09),
@@ -255,8 +264,39 @@ body {
   }
 }
 
+/* A picture behind text (components/Artwork.tsx). `--dim` is how much that picture must be darkened for white text. */
 .artwork {
-  background: oklch(17% 0.03 35) url('../assets/dunes.webp') 70% 58% / cover;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: oklch(17% 0.03 35);
+}
+.artwork-picture,
+.artwork-picture > img,
+.artwork::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+}
+.artwork-picture {
+  background-size: cover;
+}
+.artwork-picture > img {
+  object-fit: cover;
+}
+.artwork::before {
+  content: '';
+  z-index: -1;
+  /* The second layer is for the small text near the top, where pictures have their sky. */
+  --shade: linear-gradient(oklch(0% 0 0 / 0.38), oklch(0% 0 0 / 0.26) 40%, oklch(0% 0 0 / 0.1));
+  background: linear-gradient(to right, oklch(0% 0 0 / var(--dim)) 50%, oklch(0% 0 0 / calc(var(--dim) * 0.6))), var(--shade);
+}
+@media (max-width: 899px) {
+  .artwork::before {
+    background: linear-gradient(oklch(0% 0 0 / var(--dim)) 0 100%), var(--shade);
+  }
 }
 
 :focus-visible {
@@ -313,6 +353,12 @@ body {
   margin-top: -5px;
 }
 
+.info-tip[data-side='top']::after {
+  bottom: -4px;
+  left: var(--caret);
+  margin-left: -5px;
+}
+
 .info-tip[data-side='bottom']::after {
   top: -4px;
   left: var(--caret);
@@ -352,6 +398,11 @@ body {
   * {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

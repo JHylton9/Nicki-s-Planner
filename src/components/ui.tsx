@@ -9,6 +9,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   cloneElement,
@@ -73,7 +74,7 @@ export function InfoTip({ text, label = 'About this chart' }: { text: string; la
   const btnRef = useRef<HTMLButtonElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; side: 'left' | 'bottom'; caret: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; side: 'left' | 'bottom' | 'top'; caret: number } | null>(null);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -88,13 +89,16 @@ export function InfoTip({ text, label = 'About this chart' }: { text: string; la
     const pad = 8;
     let left = r.left - gap - bw;
     let top = r.top + r.height / 2 - bh / 2;
-    let side: 'left' | 'bottom' = 'left';
+    let side: 'left' | 'bottom' | 'top' = 'left';
     if (left < pad) {
       side = 'bottom';
       left = Math.min(r.right - bw, window.innerWidth - pad - bw);
       left = Math.max(pad, left);
       top = r.bottom + gap;
-      if (top + bh > window.innerHeight - pad) top = Math.max(pad, r.top - gap - bh);
+      if (top + bh > window.innerHeight - pad) {
+        side = 'top';
+        top = Math.max(pad, r.top - gap - bh);
+      }
     } else {
       top = Math.max(pad, Math.min(top, window.innerHeight - pad - bh));
     }
@@ -120,7 +124,7 @@ export function InfoTip({ text, label = 'About this chart' }: { text: string; la
       if (btnRef.current?.contains(t) || bubbleRef.current?.contains(t)) return;
       close();
     };
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
     window.addEventListener(INFO_TIP_CLOSE, close);
@@ -178,7 +182,8 @@ export function InfoTip({ text, label = 'About this chart' }: { text: string; la
           >
             {text}
           </div>,
-          document.body,
+          // An open dialog covers everything outside it.
+          btnRef.current?.closest('dialog') ?? document.body,
         )}
     </>
   );
@@ -269,14 +274,23 @@ export function Checkbox({ checked, onChange, label, className, disabled, indete
 }
 
 export function Segmented<T extends string>({ value, onChange, options, size = 'md', label }: { value: T; onChange: (v: T) => void; options: Array<{ value: T; label: ReactNode; title?: string }>; size?: Size; label?: string }) {
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const next = (options.findIndex((o) => o.value === value) + by + options.length) % options.length;
+    onChange(options[next].value);
+    e.currentTarget.querySelectorAll('button')[next].focus();
+  };
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full rounded-lg bg-tint p-1.5 pointer-coarse:p-1">
+    <div role="radiogroup" aria-label={label} onKeyDown={move} className="inline-flex max-w-full rounded-lg bg-tint p-1.5 pointer-coarse:p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           aria-checked={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           title={o.title}
           onClick={() => onChange(o.value)}
           className={cx(
@@ -329,9 +343,7 @@ export function Notice({ tone = 'info', title, children, className, onClose }: {
         {children && <div className={cx(!!title && 'mt-1')}>{children}</div>}
       </div>
       {onClose && (
-        <button type="button" aria-label="Dismiss" onClick={onClose} className="self-start text-muted hover:text-foreground">
-          <X className="size-4" />
-        </button>
+        <IconButton label="Dismiss" onClick={onClose} className="-my-2 -mr-2"><X /></IconButton>
       )}
     </div>
   );
@@ -339,6 +351,7 @@ export function Notice({ tone = 'info', title, children, className, onClose }: {
 
 export function Modal({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -348,7 +361,8 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
   return createPortal(
     <dialog
       ref={ref}
-      onClose={onClose}
+      aria-labelledby={heading}
+      onClose={() => open && onClose()}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -362,7 +376,7 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
       {open && (
         <div className="flex max-h-[88dvh] flex-col">
           <header className="flex items-start justify-between gap-3 pt-5 pr-4 pb-2 pl-6 sm:pl-7">
-            <h2 className="title pt-2.5">{title}</h2>
+            <h2 id={heading} className="title pt-2.5">{title}</h2>
             <IconButton label="Close" onClick={onClose}>
               <X />
             </IconButton>
@@ -380,7 +394,7 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
 export function Drawer({ open, onClose, title, children, actions, docked, width = 'w-[min(520px,100vw)]' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; actions?: ReactNode; docked?: boolean; width?: string }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open]') && onClose();
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open]') && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);

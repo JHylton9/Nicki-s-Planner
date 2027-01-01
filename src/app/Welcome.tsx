@@ -1,19 +1,23 @@
+import { useOauth } from '@convex-dev/auth/methods/oauth/react';
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@convex-dev/auth/methods/username-password/react';
 import { useConvexAuth } from 'convex/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { explain, PasswordField, RecoveryCode } from '../components/AccountFields.tsx';
+import { Artwork, useDaily } from '../components/Artwork.tsx';
 import { Toasts } from '../components/Dialogs.tsx';
+import { Logo } from '../components/Logo.tsx';
+import { ProviderButtons, useMethods, useProvider } from '../components/Providers.tsx';
 import { Button, Field, Input, Notice, Spinner } from '../components/ui.tsx';
 import { api, convex } from '../data/api.ts';
 import { usePlanner } from '../state/planner.ts';
 import { setUi, useUi } from '../state/ui.ts';
 
-/** The artwork, the name, and one glass card. */
+/** Today's picture, the name, and one glass card. */
 export const Cover = ({ children }: { children: ReactNode }) => (
-  <main className="artwork on-art flex min-h-dvh flex-col justify-between gap-10 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-10">
-    <h1 className="display max-w-[7ch]">Nicki’s Planner</h1>
+  <Artwork as="main" tall show={useDaily()} className="flex min-h-dvh flex-col justify-between gap-10 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-10">
+    <h1 className="display"><Logo large /></h1>
     <div className="glass-ink flex w-full max-w-md flex-col gap-5 rounded-xl p-5 sm:p-7">{children}</div>
-  </main>
+  </Artwork>
 );
 
 type Mode = 'in' | 'up' | 'forgot';
@@ -26,6 +30,9 @@ export function Welcome() {
   const { isAuthenticated } = useConvexAuth();
   const { signIn } = useSignInWithUsernamePassword(api.auth);
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
+  const methods = useMethods();
+  const provider = useProvider();
+  const { flowError } = useOauth();
   const [mode, setMode] = useState<Mode>('in');
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,6 +85,9 @@ export function Welcome() {
     }
   };
 
+  // What the person just did here matters more than how they came back from Google or Apple.
+  const shown = problem ?? provider.problem ?? (flowError && explain(flowError));
+
   if (welcome && welcome !== 'busy') {
     return (
       <Cover>
@@ -95,7 +105,7 @@ export function Welcome() {
   if (status === 'unreachable') {
     return (
       <Cover>
-        <Notice tone="danger" title="The planner could not be reached">
+        <Notice tone="danger" title="Plot could not be reached">
           <p>Check your connection. Your saved plans are safe.</p>
           <Button size="sm" className="mt-3" onClick={() => location.reload()}>Try again</Button>
         </Notice>
@@ -107,7 +117,7 @@ export function Welcome() {
       <form key={mode} className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
         <h2 className="title">{TITLES[mode]}</h2>
         {!online && <Notice tone="warning">You are offline. Connect to the internet to sign in.</Notice>}
-        {problem && <Notice tone="danger">{problem}</Notice>}
+        {shown && <Notice tone="danger">{shown}</Notice>}
         <Field label="Username">
           <Input required name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={100} className="h-12!" value={username} onChange={(e) => setUsername(e.target.value)} />
         </Field>
@@ -119,6 +129,7 @@ export function Welcome() {
         <PasswordField name="password" label={mode === 'forgot' ? 'New password' : 'Password'} fresh={mode !== 'in'} />
         <Button type="submit" variant="primary" busy={busy} className="mt-1 h-13!">{mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Change password'}</Button>
       </form>
+      {mode !== 'forgot' && <ProviderButtons methods={methods} {...provider} />}
       <div className="-mx-2 -mb-2 flex flex-wrap items-center justify-between gap-x-2">
         {mode === 'in' ? <Switch onClick={() => go('up')}>Create an account</Switch> : <Switch onClick={() => go('in')}>Sign in instead</Switch>}
         {mode === 'in' && <Switch onClick={() => go('forgot')}>Forgot your password?</Switch>}
